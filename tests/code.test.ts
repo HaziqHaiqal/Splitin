@@ -241,6 +241,18 @@ test.describe("sharing a code", () => {
     );
   });
 
+  test("the home page has a link preview with a picture", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", "Splitin · Split bills fairly");
+    await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
+    const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
+    const { pathname, search } = new URL(picture!);
+    expect(pathname).toBe("/opengraph-image");
+    const response = await page.request.get(pathname + search);
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toBe("image/png");
+  });
+
   test("the link preview stays the same when the amounts change", async ({ page }) => {
     const pictureOf = async () => {
       await page.goto(`/bill/${BILL}`);
