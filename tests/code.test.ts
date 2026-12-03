@@ -247,10 +247,10 @@ test.describe("sharing a code", () => {
     await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute("content", "summary_large_image");
     const picture = await page.locator('meta[property="og:image"]').getAttribute("content");
     const { pathname, search } = new URL(picture!);
-    expect(pathname).toBe("/opengraph-image");
+    expect(pathname).toBe("/opengraph-image.jpg");
     const response = await page.request.get(pathname + search);
     expect(response.status()).toBe(200);
-    expect(response.headers()["content-type"]).toBe("image/png");
+    expect(response.headers()["content-type"]).toBe("image/jpeg");
   });
 
   test("the link preview stays the same when the amounts change", async ({ page }) => {
