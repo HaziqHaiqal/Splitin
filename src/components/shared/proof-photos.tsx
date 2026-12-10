@@ -12,6 +12,7 @@ import { shrinkPhoto } from "@/lib/shrink-photo";
 import { cn } from "@/lib/utils";
 
 export type LocalPhoto = { url: string; blob: Blob };
+export type ProofWho = { ownerToken: string | null; byId: string | null };
 
 type Thumb = { key: string; url: string | null; busy?: boolean };
 
@@ -24,12 +25,12 @@ async function readPhotos(files: FileList | null, room: number) {
   return { photos, wrongType: photos.length < shrunk.length, tooMany: picked.length > room };
 }
 
-export async function sendProofs(billId: string, paymentId: string, ownerToken: string | null, photos: LocalPhoto[]) {
+export async function sendProofs(billId: string, paymentId: string, who: ProofWho, photos: LocalPhoto[]) {
   let failed = 0;
   for (const photo of photos) {
     const form = new FormData();
     form.append("photo", photo.blob, "proof");
-    const result = await addProof(billId, paymentId, ownerToken, form).catch(() => null);
+    const result = await addProof(billId, paymentId, form, who).catch(() => null);
     if (!result?.ok) failed++;
   }
   return failed;
@@ -165,14 +166,14 @@ export function PaymentProofs({
   paymentId,
   proofs,
   canChange,
-  ownerToken,
+  who,
   onOpen,
 }: {
   billId: string;
   paymentId: string;
   proofs: readonly string[];
   canChange: boolean;
-  ownerToken: string | null;
+  who: ProofWho;
   onOpen: (urls: string[], start: number) => void;
 }) {
   const { t } = useI18n();
@@ -210,7 +211,7 @@ export function PaymentProofs({
     for (const photo of photos) {
       const form = new FormData();
       form.append("photo", photo.blob, "proof");
-      const result = await addProof(billId, paymentId, ownerToken, form).catch(() => null);
+      const result = await addProof(billId, paymentId, form, who).catch(() => null);
       if (result?.ok) {
         const { id } = result.data;
         setUrls((now) => ({ ...now, [id]: photo.url }));
@@ -231,7 +232,7 @@ export function PaymentProofs({
   const remove = async (id: string) => {
     setGone((now) => [...now, id]);
     setError(null);
-    const result = await removeProof(billId, id, ownerToken).catch(() => null);
+    const result = await removeProof(billId, id, who).catch(() => null);
     if (!result?.ok) {
       setGone((now) => now.filter((g) => g !== id));
       return toast({ message: t.common.generic });

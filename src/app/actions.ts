@@ -184,31 +184,39 @@ export async function photoLink(id: string, itemId: string): Promise<Result<{ ur
   });
 }
 
-async function paymentRights(id: string, paymentId: string, ownerToken: unknown): Promise<string | null> {
+type PaymentWho = { ownerToken?: string | null; byId?: unknown };
+
+async function namedOnPayment(id: string, row: { from_person: string; to_person: string }, byId: unknown) {
+  if (typeof byId !== "string" || (byId !== row.from_person && byId !== row.to_person)) return false;
+  const { data, error } = await db().from("bills").select("owner_person_id").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return Boolean(data && data.owner_person_id !== byId);
+}
+
+async function paymentRights(id: string, paymentId: string, { ownerToken, byId }: PaymentWho): Promise<string | null> {
   const { data: row, error } = await db()
     .from("payments")
-    .select("by_role, browser_hash")
+    .select("from_person, to_person")
     .eq("id", paymentId)
     .eq("bill_id", id)
     .maybeSingle();
   if (error) throw error;
   if (!row) return "not_found";
   if (await isOwner(id, ownerToken)) return null;
-  const browser = await browserHash();
-  return row.by_role === "member" && browser && row.browser_hash === browser ? null : "forbidden";
+  return (await namedOnPayment(id, row, byId)) ? null : "forbidden";
 }
 
 export async function addProof(
   id: string,
   paymentId: string,
-  ownerToken: string | null,
   form: FormData,
+  who: PaymentWho = {},
 ): Promise<Result<{ id: string }>> {
   return guard(async () => {
     const photo = form.get("photo");
     if (!z.uuid().safeParse(paymentId).success || !isPhoto(photo)) return { ok: false, error: "invalid" };
     if (!(await billIsLive(id))) return { ok: false, error: "not_found" };
-    const refused = await paymentRights(id, paymentId, ownerToken);
+    const refused = await paymentRights(id, paymentId, who);
     if (refused) return { ok: false, error: refused };
     const { count, error: countError } = await db()
       .from("payment_proofs")
@@ -233,7 +241,7 @@ export async function addProof(
   });
 }
 
-export async function removeProof(id: string, proofId: string, ownerToken: string | null): Promise<Result> {
+export async function removeProof(id: string, proofId: string, who: PaymentWho = {}): Promise<Result> {
   return guard(async () => {
     if (!photoPath(id, proofId)) return { ok: false, error: "invalid" };
     const { data: row, error } = await db()
@@ -244,7 +252,7 @@ export async function removeProof(id: string, proofId: string, ownerToken: strin
       .maybeSingle();
     if (error) throw error;
     if (!row) return { ok: true, data: null };
-    const refused = await paymentRights(id, row.payment_id, ownerToken);
+    const refused = await paymentRights(id, row.payment_id, who);
     if (refused) return { ok: false, error: refused };
     const { error: deleteError } = await db().from("payment_proofs").delete().eq("id", proofId).eq("bill_id", id);
     if (deleteError) throw deleteError;
@@ -790,21 +798,20 @@ export async function addPayment(
 export async function removePayment(
   id: string,
   paymentId: string,
-  { ownerToken, byId }: { ownerToken?: string | null; byId?: unknown } = {},
+  { ownerToken, byId }: PaymentWho = {},
 ): Promise<Result> {
   return guard(async () => {
     if (!z.uuid().safeParse(paymentId).success) return { ok: false, error: "invalid" };
     const { data: row } = await db()
       .from("payments")
-      .select("from_person, to_person, amount_minor, by_role, browser_hash")
+      .select("from_person, to_person, amount_minor")
       .eq("id", paymentId)
       .eq("bill_id", id)
       .maybeSingle();
     const owner = await isOwner(id, ownerToken);
     if (!owner && row) {
-      const browser = await browserHash();
-      if (row.by_role !== "member" || !browser || row.browser_hash !== browser)
-        return { ok: false, error: "forbidden" };
+      if (!(await namedOnPayment(id, row, byId))) return { ok: false, error: "forbidden" };
+      if (await tooManyChanges(id)) return { ok: false, error: "rate_limited" };
     }
     if (row) {
       const { data: proofs } = await db().from("payment_proofs").select("id").eq("payment_id", paymentId);

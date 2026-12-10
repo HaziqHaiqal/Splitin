@@ -361,7 +361,6 @@ describe("mineOf", () => {
       people: ["a"],
       items: ["one"],
       joins: [{ itemId: "one", personId: "a" }],
-      payments: ["p1"],
     });
   });
 
@@ -370,7 +369,7 @@ describe("mineOf", () => {
   });
 
   it("gives nothing to a browser with no key", () => {
-    expect(mineOf(rights, null, null)).toEqual({ owner: false, people: [], items: [], joins: [], payments: [] });
+    expect(mineOf(rights, null, null)).toEqual({ owner: false, people: [], items: [], joins: [] });
   });
 });
 

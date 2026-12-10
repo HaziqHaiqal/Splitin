@@ -1177,14 +1177,12 @@ test.describe("paying", () => {
       await expect(button(page, /NAJMI PAYS HAZIQ 100\.00$/)).toBeVisible();
     });
 
-    test("another phone, or another name on this phone, cannot undo it", async ({ page, browser }) => {
+    test("it follows the name: the same name on another phone can undo it, another name can't", async ({
+      page,
+      browser,
+    }) => {
       await openAs(page, "Najmi");
       await markPaid(page);
-
-      const other = await newPhone(browser, { [`splitin:me:${BILL}`]: "n" });
-      await openFresh(other);
-      await expect(stamp(other)).toBeVisible();
-      await expect(payLine(other, "NAJMI", "HAZIQ")).toHaveCount(0);
 
       await notMe(page);
       await pickMe(page, "Afiq");
@@ -1192,14 +1190,31 @@ test.describe("paying", () => {
       await notMe(page);
       await pickMe(page, "Najmi");
       await expect(payLine(page, "NAJMI", "HAZIQ")).toBeVisible();
+
+      const other = await newPhone(browser, { [`splitin:me:${BILL}`]: "n" });
+      await openFresh(other);
+      await expect(stamp(other)).toBeVisible();
+      await payLine(other, "NAJMI", "HAZIQ").click();
+      await sheet(other).getByRole("button", { name: "Mark unpaid" }).click();
+      await settled(paymentsOf, []);
+    });
+
+    test("the person who was paid can undo it too", async ({ page }) => {
+      await seed(trip, { payments: [paymentRow("n", "a", 10000)] });
+      await openAs(page, "Afiq");
+      await payLine(page, "NAJMI", "AFIQ").click();
+      await sheet(page).getByRole("button", { name: "Mark unpaid" }).click();
+      await settled(paymentsOf, []);
     });
 
     for (const byRole of ["owner", "member"])
-      test(`a payment marked by ${byRole} on another phone stays as it is`, async ({ page }) => {
+      test(`a payment marked by ${byRole} on another phone opens for the name on it`, async ({ page }) => {
         await seed(trip, { payments: [paymentRow("n", "h", 10000, byRole)] });
         await openAs(page, "Najmi");
         await expect(stamp(page)).toBeVisible();
-        await expect(payLine(page, "NAJMI", "HAZIQ")).toHaveCount(0);
+        await payLine(page, "NAJMI", "HAZIQ").click();
+        await sheet(page).getByRole("button", { name: "Mark unpaid" }).click();
+        await settled(paymentsOf, []);
       });
 
     test("the PAID stamp stays clear of a big amount", async ({ page }) => {
@@ -1210,25 +1225,15 @@ test.describe("paying", () => {
       expect(stampBox!.x + stampBox!.width).toBeLessThanOrEqual(amountBox!.x);
     });
 
-    test("the server refuses a different browser", async ({ page }) => {
+    test("the server refuses a name that isn't on the payment", async ({ page }) => {
       await openAs(page, "Najmi");
       await markPaid(page);
       await page.waitForTimeout(1000);
       await payLine(page, "NAJMI", "HAZIQ").click();
-      await page.context().addCookies([{ name: "splitin-browser", value: "another", url: "http://localhost:3457" }]);
+      await changePayments({ from_person: "a" });
       await sheet(page).getByRole("button", { name: "Mark unpaid" }).click();
       await expect(text(page, "Something went wrong")).toBeVisible();
-      expect(await paymentsOf()).toEqual([paid]);
-    });
-
-    test("the server refuses when the owner has taken over the payment", async ({ page }) => {
-      await openAs(page, "Najmi");
-      await markPaid(page);
-      await changePayments({ by_role: "owner" });
-      await payLine(page, "NAJMI", "HAZIQ").click();
-      await sheet(page).getByRole("button", { name: "Mark unpaid" }).click();
-      await expect(text(page, "Something went wrong")).toBeVisible();
-      expect(await paymentsOf()).toEqual([paid]);
+      expect(await paymentsOf()).toEqual([{ ...paid, from: "a" }]);
     });
 
     test("a payment the owner already undid just clears", async ({ page }) => {

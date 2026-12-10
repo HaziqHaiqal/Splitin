@@ -270,7 +270,7 @@ export function BillPage({
       }
       const { id } = result.data;
       setSendingProofs(proofs.length > 0);
-      const failed = await sendProofs(bill.id, id, owner ? ownerToken : null, proofs);
+      const failed = await sendProofs(bill.id, id, { ownerToken: owner ? ownerToken : null, byId: me }, proofs);
       setSendingProofs(false);
       clearPicked();
       setAsking(false);
@@ -283,7 +283,7 @@ export function BillPage({
 
   const unpay = (paymentId: string, line: { from: string; to: string }) =>
     start(async () => {
-      const result = await removePayment(bill.id, paymentId, owner ? { ownerToken } : { byId: me ?? line.from });
+      const result = await removePayment(bill.id, paymentId, owner ? { ownerToken } : { byId: me });
       setAsking(false);
       if (!result.ok) return void toast({ message: errorText(result.error) });
       toast({ message: fmt(t.track.unmarked, { from: nameOf(line.from), to: nameOf(line.to) }) });
@@ -758,9 +758,7 @@ export function BillPage({
   const canTap = (line: PlanLine) => {
     if (owner) return true;
     if (line.paymentId && line.proofs?.length) return true;
-    if (!me) return false;
-    if (line.paymentId) return mine.payments.includes(line.paymentId);
-    return line.from === me || line.to === me;
+    return Boolean(me) && (line.from === me || line.to === me);
   };
 
   const lineHint = () => {
@@ -1074,7 +1072,7 @@ export function BillPage({
         return payDetails(ask.personId);
       case "paid": {
         const { line } = ask;
-        const canUndo = owner || mine.payments.includes(line.paymentId!);
+        const canUndo = owner || (Boolean(me) && (line.from === me || line.to === me));
         const proofs = bill.payments.find((p) => p.id === line.paymentId)?.proofs ?? [];
         return (
           <>
@@ -1085,7 +1083,7 @@ export function BillPage({
               paymentId={line.paymentId!}
               proofs={proofs}
               canChange={canUndo}
-              ownerToken={owner ? ownerToken : null}
+              who={{ ownerToken: owner ? ownerToken : null, byId: me }}
               onOpen={(urls, start) => setAsk({ kind: "photos", line, urls, start })}
             />
             {canUndo ? <p className="m-0 text-[14px] text-muted">{t.member.undoDesc}</p> : null}

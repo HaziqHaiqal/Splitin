@@ -117,6 +117,21 @@ test("the payer adds and removes photos later, and Mark unpaid deletes them", as
   await expect.poll(() => stored(kept)).toBe(0);
 });
 
+test("another phone with the payer's name can add photos, another name only looks", async ({ page, browser }) => {
+  await seed(undefined, { payments: [paymentRow("n", "h", 10000)] });
+  await openAs(page, "Najmi");
+  await button(page, /NAJMI PAYS HAZIQ 100\.00 PAID/).click();
+  await addPhotos(page, "other.png");
+  await expect.poll(async () => (await proofIds()).length).toBe(1);
+
+  const other = await newPhone(browser);
+  await openAs(other, "Afiq");
+  await button(other, /NAJMI PAYS HAZIQ 100\.00 PAID · with proof/).click();
+  await expect(sheet(other).getByRole("button", { name: "See photo 1" })).toBeVisible();
+  await expect(sheet(other).getByLabel("Add photo")).toHaveCount(0);
+  await expect(sheet(other).getByRole("button", { name: "Mark unpaid" })).toHaveCount(0);
+});
+
 test("only five photos fit on one payment", async ({ page }) => {
   await openAs(page, "Najmi");
   await payLine(page, "NAJMI", "HAZIQ").click();

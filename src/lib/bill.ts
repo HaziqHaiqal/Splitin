@@ -66,7 +66,6 @@ export type Mine = {
   people: string[];
   items: string[];
   joins: { itemId: string; personId: string }[];
-  payments: string[];
 };
 
 export type ItemSplit =
@@ -391,7 +390,6 @@ export function mineOf(rights: BillRights, ownerBrowser: string | null, browser:
     joins: Object.entries(rights.joins ?? {}).flatMap(([itemId, hashes]) =>
       own(hashes).map((personId) => ({ itemId, personId })),
     ),
-    payments: own(rights.payments),
   };
 }
 
