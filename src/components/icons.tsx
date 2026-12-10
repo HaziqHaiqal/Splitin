@@ -163,6 +163,12 @@ export const CameraIcon = (p: IconProps) => (
   </svg>
 );
 
+export const ClipIcon = (p: IconProps) => (
+  <svg {...base({ strokeWidth: 2, size: 18, ...p })}>
+    <path d="M20 11.5 12.2 19.3a5 5 0 0 1-7.1-7.1l7.8-7.8a3.3 3.3 0 0 1 4.7 4.7l-7.8 7.8a1.7 1.7 0 0 1-2.4-2.4L14.6 7.3" />
+  </svg>
+);
+
 export const BankIcon = (p: IconProps) => (
   <svg {...base({ strokeWidth: 2, size: 21, ...p })}>
     <path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18M12 3l9 5H3z" />

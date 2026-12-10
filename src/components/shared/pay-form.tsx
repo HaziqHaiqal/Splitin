@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type Dispatch, type SetStateAction } from "react";
 import { PersonChips } from "@/components/home/person-chips";
 import { useI18n } from "@/i18n/client";
 import type { BillDoc } from "@/lib/bill";
 import { parseMoney, toAutoPointInput } from "@/lib/money";
 import { fieldClass, PanelForm, SubmitButton } from "./panel-form";
+import { ProofPicker, type LocalPhoto } from "./proof-photos";
 
 export function PayForm({
   doc,
@@ -13,6 +14,9 @@ export function PayForm({
   bare,
   autoFocus,
   pending,
+  sendingProofs,
+  proofs,
+  onProofs,
   onSave,
   onCancel,
   onPreview,
@@ -22,6 +26,9 @@ export function PayForm({
   bare: boolean;
   autoFocus: boolean;
   pending: boolean;
+  sendingProofs: boolean;
+  proofs: LocalPhoto[];
+  onProofs: Dispatch<SetStateAction<LocalPhoto[]>>;
   onSave: (payment: { from: string; to: string; amountMinor: number }) => void;
   onCancel: () => void;
   onPreview: (payment: { from: string; to: string; amountMinor: number } | null) => void;
@@ -75,7 +82,8 @@ export function PayForm({
         onChange={(e) => setAmount(toAutoPointInput(e.target.value, "MYR"))}
         className={`${fieldClass} font-extrabold tabular`}
       />
-      <SubmitButton disabled={pending || !ready}>{t.track.markPaid}</SubmitButton>
+      <ProofPicker value={proofs} onChange={onProofs} />
+      <SubmitButton disabled={pending || !ready}>{sendingProofs ? t.proof.sending : t.track.markPaid}</SubmitButton>
     </PanelForm>
   );
 }

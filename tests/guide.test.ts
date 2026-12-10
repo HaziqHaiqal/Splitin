@@ -17,6 +17,7 @@ const languages = [
     hi: "Hi Afiq",
     scan: "Scan a receipt",
     incl: "INCL. SERVICE 10% · SST 6%",
+    proof: "with proof",
   },
   {
     locale: "ms",
@@ -33,6 +34,7 @@ const languages = [
     hi: "Hai Afiq",
     scan: "Imbas resit",
     incl: "TERMASUK CAJ PERKHIDMATAN 10% · SST 6%",
+    proof: "ada bukti",
   },
   {
     locale: "zh",
@@ -49,6 +51,7 @@ const languages = [
     hi: "嗨 Afiq",
     scan: "扫描收据",
     incl: "含 服务费 10% · SST 6%",
+    proof: "附凭证",
   },
   {
     locale: "ta",
@@ -65,6 +68,7 @@ const languages = [
     hi: "வணக்கம் Afiq",
     scan: "ரசீதை ஸ்கேன் செய்",
     incl: "உட்பட சேவைக் கட்டணம் 10% · SST 6%",
+    proof: "சான்றுடன்",
   },
 ];
 
@@ -83,6 +87,7 @@ for (const {
   hi,
   scan,
   incl,
+  proof,
 } of languages) {
   test(`the guide's first step prints the names on a receipt (${locale})`, async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: "splitin-locale", value: locale, url: baseURL! }]);
@@ -113,6 +118,19 @@ for (const {
     await guide.getByRole("button", { name: looking }).click();
     await expect(guide.getByRole("button", { name: pick })).toBeVisible();
     await expect(guide.getByRole("button", { name: next, exact: true })).toBeInViewport();
+  });
+
+  test(`the guide's paid line shows the proof clip (${locale})`, async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: "splitin-locale", value: locale, url: baseURL! }]);
+    await page.goto("/");
+    await page.getByRole("button", { name: settings }).click();
+    await page.getByRole("button", { name: help }).click();
+    const guide = sheet(page);
+    for (let i = 0; i < 6; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    await guide.getByRole("button", { name: "Najmi" }).click();
+    await expect(guide.getByRole("img", { name: proof })).toHaveCount(0);
+    await guide.getByRole("button", { name: /^NAJMI/ }).dispatchEvent("click");
+    await expect(guide.getByRole("img", { name: proof }).first()).toBeVisible();
   });
 
   test(`the guide's bills step scans a receipt (${locale})`, async ({ page, context, baseURL }) => {

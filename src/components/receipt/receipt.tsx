@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { forwardRef, Fragment, useId, type ReactNode } from "react";
+import { ClipIcon } from "@/components/icons";
 import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
 import { rateText } from "@/lib/money";
@@ -438,6 +439,14 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
                               </span>
                             ) : null}
                           </span>
+                          {l.proofs?.length ? (
+                            <ClipIcon
+                              size={12}
+                              strokeWidth={2.4}
+                              className="ml-1 inline-block align-[-1px]"
+                              style={{ color: MUTED }}
+                            />
+                          ) : null}
                           {tappable ? (
                             <span className="inline-block animate-arrow" style={{ marginLeft: 2 }}>
                               ›
@@ -452,7 +461,7 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
                       key={`${l.from}-${l.to}-${l.paymentId ?? "open"}`}
                       type="button"
                       onClick={() => onLine(l)}
-                      aria-label={`${name(l.from)} ${r.pays} ${name(l.to)} ${plain(l.amount)}${l.paid ? ` ${r.paidStamp}` : ""}`}
+                      aria-label={`${name(l.from)} ${r.pays} ${name(l.to)} ${plain(l.amount)}${l.paid ? ` ${r.paidStamp}` : ""}${l.proofs?.length ? ` · ${r.withProof}` : ""}`}
                       className="-mx-1.5 block w-[calc(100%+12px)] rounded-md bg-[#f3f2ef] px-1.5 py-1 text-left font-mono transition-colors hover:bg-[#ebeae6]"
                     >
                       {leader}

@@ -4,7 +4,8 @@ import type { BillEvent, EventBody, Who } from "./history";
 const SHARE_COLUMNS = "person_id, position, amount_override, browser_hash, joined_at";
 const ITEM_COLUMNS = `id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, paid_by, browser_hash, added_at, item_shares(${SHARE_COLUMNS})`;
 const PERSON_COLUMNS = "id, position, name, color, bank, account_no, pay_qr, browser_hash, added_at, details_at";
-const PAYMENT_COLUMNS = "id, from_person, to_person, amount_minor, by_role, browser_hash, created_at";
+const PAYMENT_COLUMNS =
+  "id, from_person, to_person, amount_minor, by_role, browser_hash, created_at, payment_proofs(id, created_at)";
 const EVENT_COLUMNS = "id, kind, by_role, by_person_id, by_name, data, created_at";
 
 export const BILL_COLUMNS = `id, title, currency, owner_person_id, owner_token_hash, browser_hash, locked, version, started_at, created_at, expires_at, bill_people!bill_people_bill_id_fkey(${PERSON_COLUMNS}), bill_items(${ITEM_COLUMNS}), payments(${PAYMENT_COLUMNS})`;
@@ -54,6 +55,7 @@ export type PaymentRow = {
   by_role: Payment["byRole"];
   browser_hash: string | null;
   created_at: string;
+  payment_proofs?: { id: string; created_at: string }[];
 };
 
 export type EventRow = {
@@ -158,6 +160,9 @@ export const paymentsFromRow = (row: BillRow): Payment[] =>
     amountMinor: Number(p.amount_minor),
     byRole: p.by_role,
     createdAt: iso(p.created_at),
+    proofs: p.payment_proofs?.length
+      ? [...p.payment_proofs].sort((a, b) => a.created_at.localeCompare(b.created_at)).map((proof) => proof.id)
+      : undefined,
   }));
 
 export const eventsFromRow = (row: BillRow): BillEvent[] =>

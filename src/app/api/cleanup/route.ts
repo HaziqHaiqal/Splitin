@@ -25,7 +25,10 @@ export async function GET(request: Request) {
     for (const billId of await listAll("")) {
       const names = await listAll(billId);
       const bill = await readBill(billId);
-      const kept = new Set(bill?.doc.items.filter((item) => item.lines).map((item) => item.id));
+      const kept = new Set([
+        ...(bill?.doc.items.filter((item) => item.lines).map((item) => item.id) ?? []),
+        ...(bill?.payments.flatMap((payment) => payment.proofs ?? []) ?? []),
+      ]);
       const gone = names.filter((name) => !kept.has(name)).map((name) => `${billId}/${name}`);
       if (gone.length === 0) continue;
       const { error } = await photos().remove(gone);

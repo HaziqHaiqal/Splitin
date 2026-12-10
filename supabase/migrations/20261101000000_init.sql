@@ -86,6 +86,16 @@ create table public.payments (
 
 create index payments_bill_id_created_at on public.payments (bill_id, created_at);
 
+create table public.payment_proofs (
+  id text primary key check (id ~ '^[A-Za-z0-9]{12,40}$'),
+  bill_id text not null references public.bills on delete cascade,
+  payment_id uuid not null references public.payments on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+create index payment_proofs_payment_id on public.payment_proofs (payment_id, created_at);
+create index payment_proofs_bill_id on public.payment_proofs (bill_id);
+
 create table public.bill_events (
   id uuid primary key default gen_random_uuid(),
   bill_id text not null references public.bills on delete cascade,
@@ -320,6 +330,7 @@ alter table public.bill_people enable row level security;
 alter table public.bill_items enable row level security;
 alter table public.item_shares enable row level security;
 alter table public.payments enable row level security;
+alter table public.payment_proofs enable row level security;
 alter table public.bill_events enable row level security;
 alter table public.expired_bills enable row level security;
 alter table public.receipt_scans enable row level security;
