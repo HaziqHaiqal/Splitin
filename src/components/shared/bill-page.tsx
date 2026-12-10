@@ -73,6 +73,7 @@ import { NameForm } from "./name-form";
 import { PanelBack, PanelHead } from "./panel-form";
 import { PayForm } from "./pay-form";
 import { PeopleForm, type PeopleChange } from "./people-form";
+import { PaymentProofs, ProofPicker, ProofViewer, sendProofs, type LocalPhoto } from "./proof-photos";
 import { ShareCard, useShareBill } from "./share-bill";
 import { Workings } from "./workings";
 import type { SharedBillData } from "./shared-bill";
@@ -90,7 +91,8 @@ type View =
 type Ask =
   | { kind: "who"; then: () => void; hide?: string | null; first?: boolean; back?: boolean }
   | { kind: "confirm"; line: PlanLine }
-  | { kind: "undo"; line: PlanLine }
+  | { kind: "paid"; line: PlanLine }
+  | { kind: "photos"; line: PlanLine; urls: string[]; start: number }
   | { kind: "details"; personId: string }
   | { kind: "me" }
   | { kind: "myName"; back?: boolean }
@@ -182,7 +184,17 @@ export function BillPage({
     setAsking(false);
     requestAnimationFrame(() => setView({ kind: "name", then }));
   };
-  const tapLine = (line: PlanLine) => showAsk({ kind: line.paymentId ? "undo" : "confirm", line });
+  const [picked, setPicked] = useState<LocalPhoto[]>([]);
+  const [sendingProofs, setSendingProofs] = useState(false);
+  const clearPicked = () =>
+    setPicked((now) => {
+      for (const photo of now) URL.revokeObjectURL(photo.url);
+      return [];
+    });
+  const tapLine = (line: PlanLine) => {
+    if (!line.paymentId) clearPicked();
+    showAsk({ kind: line.paymentId ? "paid" : "confirm", line });
+  };
   const forgetMe = () => {
     setAsked(bill.id);
     setMe(bill.id, null);
@@ -245,15 +257,26 @@ export function BillPage({
       toast({ message, action: undo ? { label: t.common.undo, onClick: undo } : undefined });
     });
 
-  const pay = (payment: { from: string; to: string; amountMinor: number }, different: boolean) =>
+  const pay = (
+    payment: { from: string; to: string; amountMinor: number },
+    different: boolean,
+    proofs: LocalPhoto[] = [],
+  ) =>
     start(async () => {
       const result = await addPayment(bill.id, payment, owner ? { ownerToken } : { different, byId: me });
-      setAsking(false);
-      if (!result.ok) return void toast({ message: errorText(result.error) });
-      setView(null);
+      if (!result.ok) {
+        setAsking(false);
+        return void toast({ message: errorText(result.error) });
+      }
       const { id } = result.data;
+      setSendingProofs(proofs.length > 0);
+      const failed = await sendProofs(bill.id, id, owner ? ownerToken : null, proofs);
+      setSendingProofs(false);
+      clearPicked();
+      setAsking(false);
+      setView(null);
       toast({
-        message: fmt(t.member.marked, { name: nameOf(payment.to) }),
+        message: failed ? t.proof.sendFailed : fmt(t.member.marked, { name: nameOf(payment.to) }),
         action: { label: t.common.undo, onClick: () => unpay(id, payment) },
       });
     });
@@ -734,6 +757,7 @@ export function BillPage({
 
   const canTap = (line: PlanLine) => {
     if (owner) return true;
+    if (line.paymentId && line.proofs?.length) return true;
     if (!me) return false;
     if (line.paymentId) return mine.payments.includes(line.paymentId);
     return line.from === me || line.to === me;
@@ -806,7 +830,10 @@ export function BillPage({
             bare={bare}
             autoFocus={desktop}
             pending={pending}
-            onSave={(payment) => pay(payment, true)}
+            sendingProofs={sendingProofs}
+            proofs={picked}
+            onProofs={setPicked}
+            onSave={(payment) => pay(payment, true, picked)}
             onCancel={close}
             onPreview={setPayPreview}
           />
@@ -1020,14 +1047,15 @@ export function BillPage({
               </button>
             </div>
             {payer ? payDetails(line.to) : null}
+            <ProofPicker value={picked} onChange={setPicked} />
             <div className="flex flex-col gap-2">
               <button
                 type="button"
                 disabled={pending}
-                onClick={() => pay({ from: line.from, to: line.to, amountMinor: line.amount }, false)}
+                onClick={() => pay({ from: line.from, to: line.to, amountMinor: line.amount }, false, picked)}
                 className="h-14 shrink-0 rounded-2xl bg-green text-[16px] font-bold text-white disabled:opacity-60"
               >
-                {t.track.markPaid}
+                {sendingProofs ? t.proof.sending : t.track.markPaid}
               </button>
               {payer ? null : (
                 <button
@@ -1044,36 +1072,47 @@ export function BillPage({
       }
       case "details":
         return payDetails(ask.personId);
-      case "undo": {
+      case "paid": {
         const { line } = ask;
+        const canUndo = owner || mine.payments.includes(line.paymentId!);
+        const proofs = bill.payments.find((p) => p.id === line.paymentId)?.proofs ?? [];
         return (
           <>
             <div className="text-[30px] font-extrabold tracking-[-0.02em] tabular">{money(line.amount)}</div>
-            <p className="m-0 text-[14px] text-muted">
-              {line.paidAt ? (
-                <>
-                  {markedBy(line)}
-                  <br />
-                </>
-              ) : null}
-              {t.member.undoDesc}
-            </p>
-            <div className="flex flex-col gap-1.5 pt-1">
-              <button
-                type="button"
-                disabled={pending}
-                onClick={() => unpay(line.paymentId!, line)}
-                className="h-14 rounded-2xl bg-chip text-[16px] font-bold text-ink disabled:opacity-60"
-              >
-                {t.track.markUnpaid}
-              </button>
-              <button type="button" onClick={() => setAsking(false)} className="h-11 text-[15px] font-bold text-muted">
-                {t.member.cancel}
-              </button>
-            </div>
+            {line.paidAt ? <p className="-mt-2 mb-0 text-[14px] text-muted">{markedBy(line)}</p> : null}
+            <PaymentProofs
+              billId={bill.id}
+              paymentId={line.paymentId!}
+              proofs={proofs}
+              canChange={canUndo}
+              ownerToken={owner ? ownerToken : null}
+              onOpen={(urls, start) => setAsk({ kind: "photos", line, urls, start })}
+            />
+            {canUndo ? <p className="m-0 text-[14px] text-muted">{t.member.undoDesc}</p> : null}
+            {canUndo ? (
+              <div className="flex flex-col gap-1.5 pt-1">
+                <button
+                  type="button"
+                  disabled={pending}
+                  onClick={() => unpay(line.paymentId!, line)}
+                  className="h-14 rounded-2xl bg-chip text-[16px] font-bold text-ink disabled:opacity-60"
+                >
+                  {t.track.markUnpaid}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAsking(false)}
+                  className="h-11 text-[15px] font-bold text-muted"
+                >
+                  {t.member.cancel}
+                </button>
+              </div>
+            ) : null}
           </>
         );
       }
+      case "photos":
+        return <ProofViewer urls={ask.urls} start={ask.start} />;
     }
   };
 
@@ -1098,15 +1137,15 @@ export function BillPage({
           ? t.page.nameTitle
           : ask?.kind === "owner"
             ? t.share.whichTitle
-            : ask?.kind === "undo"
-              ? ask.line.from === me
-                ? fmt(t.member.undoTitle, { to: nameOf(ask.line.to) })
-                : fmt(t.page.paidTitle, { from: nameOf(ask.line.from), to: nameOf(ask.line.to) })
-              : ask?.kind === "details"
-                ? fmt(t.member.detailsOf, { name: nameOf(ask.personId) })
-                : ask
-                  ? fmt(t.member.confirmTitle, { from: nameOf(ask.line.from), to: nameOf(ask.line.to) })
-                  : "";
+            : ask?.kind === "paid"
+              ? fmt(t.page.paidTitle, { from: nameOf(ask.line.from), to: nameOf(ask.line.to) })
+              : ask?.kind === "photos"
+                ? t.proof.title
+                : ask?.kind === "details"
+                  ? fmt(t.member.detailsOf, { name: nameOf(ask.personId) })
+                  : ask
+                    ? fmt(t.member.confirmTitle, { from: nameOf(ask.line.from), to: nameOf(ask.line.to) })
+                    : "";
   const askInPanel = desktop && asking && ask !== null && (ask.kind !== "who" || Boolean(ask.back));
 
   const openMe = () => showAsk({ kind: "me" });
@@ -1123,9 +1162,11 @@ export function BillPage({
             setAsking(false);
             setMenu("root");
           }
-      : ask && "back" in ask && ask.back
-        ? openMe
-        : undefined;
+      : ask?.kind === "photos"
+        ? () => setAsk({ kind: "paid", line: ask.line })
+        : ask && "back" in ask && ask.back
+          ? openMe
+          : undefined;
   const topLine = owner ? (
     <div className="flex min-h-9 min-w-0 items-center gap-2">
       {ownerPerson ? (
@@ -1443,7 +1484,7 @@ export function BillPage({
             highlight={desktop ? (hover ?? openBill) : null}
             hint={quietPaper ? undefined : lineHint()}
             onHint={!named ? () => showAsk({ kind: "who", then: () => undefined }) : undefined}
-            onLine={named && !quietPaper ? tapLine : undefined}
+            onLine={quietPaper ? undefined : tapLine}
             canTap={canTap}
             payToWord={payToWord}
           />

@@ -15,6 +15,7 @@ import {
   hasPayDetails,
   mergeMemberChanges,
   ownerDetailsWin,
+  PROOFS_PER_PAYMENT,
   repeatedName,
   splitItem,
   summarize,
@@ -38,7 +39,7 @@ import {
 } from "@/lib/bill-schema";
 import { browserHash, ensureBrowserHash, hashToken, ipHash } from "@/lib/browser-key";
 import { getBill, linkExpired, readBill } from "@/lib/data/bill";
-import { PHOTO_BYTES, photoPath, photos } from "@/lib/data/photos";
+import { billIsLive, PHOTO_BYTES, photoPath, photos, removePhotos } from "@/lib/data/photos";
 import { createdEvent, diffDocs, memberWho, ownerWho, personName, type EventBody, type Who } from "@/lib/history";
 import { broadcastChange } from "@/lib/realtime-server";
 import { SCAN_TYPES } from "@/lib/receipt-scan";
@@ -146,12 +147,19 @@ export async function publishBill(input: BillDoc): Promise<Result<{ id: string; 
   });
 }
 
-export async function uploadPhoto(id: string, itemId: string, ownerToken: string | null, form: FormData): Promise<Result> {
+const isPhoto = (photo: unknown): photo is Blob =>
+  photo instanceof Blob && photo.size > 0 && photo.size <= PHOTO_BYTES && SCAN_TYPES.includes(photo.type);
+
+export async function uploadPhoto(
+  id: string,
+  itemId: string,
+  ownerToken: string | null,
+  form: FormData,
+): Promise<Result> {
   return guard(async () => {
     const photo = form.get("photo");
     const path = photoPath(id, itemId);
-    if (!path || !(photo instanceof Blob) || photo.size === 0 || photo.size > PHOTO_BYTES || !SCAN_TYPES.includes(photo.type))
-      return { ok: false, error: "invalid" };
+    if (!path || !isPhoto(photo)) return { ok: false, error: "invalid" };
     const bill = await readBill(id);
     if (!bill?.doc.items.find((i) => i.id === itemId)?.lines) return { ok: false, error: "invalid" };
     const browser = await browserHash();
@@ -170,8 +178,103 @@ export async function photoLink(id: string, itemId: string): Promise<Result<{ ur
   return guard(async () => {
     const path = photoPath(id, itemId);
     if (!path) return { ok: false, error: "invalid" };
+    if (!(await billIsLive(id))) return { ok: false, error: "not_found" };
     const { data, error } = await photos().createSignedUrl(path, 3600);
     return data && !error ? { ok: true, data: { url: data.signedUrl } } : { ok: false, error: "not_found" };
+  });
+}
+
+async function paymentRights(id: string, paymentId: string, ownerToken: unknown): Promise<string | null> {
+  const { data: row, error } = await db()
+    .from("payments")
+    .select("by_role, browser_hash")
+    .eq("id", paymentId)
+    .eq("bill_id", id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!row) return "not_found";
+  if (await isOwner(id, ownerToken)) return null;
+  const browser = await browserHash();
+  return row.by_role === "member" && browser && row.browser_hash === browser ? null : "forbidden";
+}
+
+export async function addProof(
+  id: string,
+  paymentId: string,
+  ownerToken: string | null,
+  form: FormData,
+): Promise<Result<{ id: string }>> {
+  return guard(async () => {
+    const photo = form.get("photo");
+    if (!z.uuid().safeParse(paymentId).success || !isPhoto(photo)) return { ok: false, error: "invalid" };
+    if (!(await billIsLive(id))) return { ok: false, error: "not_found" };
+    const refused = await paymentRights(id, paymentId, ownerToken);
+    if (refused) return { ok: false, error: refused };
+    const { count, error: countError } = await db()
+      .from("payment_proofs")
+      .select("id", { count: "exact", head: true })
+      .eq("payment_id", paymentId);
+    if (countError) throw countError;
+    if ((count ?? 0) >= PROOFS_PER_PAYMENT) return { ok: false, error: "too_many_photos" };
+    const proofId = randomId(16);
+    const { error: uploadError } = await photos().upload(`${id}/${proofId}`, photo, { contentType: photo.type });
+    if (uploadError) {
+      console.error("[splitin] proof upload failed:", uploadError);
+      return { ok: false, error: "db" };
+    }
+    const { error } = await db().from("payment_proofs").insert({ id: proofId, bill_id: id, payment_id: paymentId });
+    if (error) {
+      console.error("[splitin] proof save failed:", error);
+      await removePhotos(id, [proofId]);
+      return { ok: false, error: "db" };
+    }
+    changed(id);
+    return { ok: true, data: { id: proofId } };
+  });
+}
+
+export async function removeProof(id: string, proofId: string, ownerToken: string | null): Promise<Result> {
+  return guard(async () => {
+    if (!photoPath(id, proofId)) return { ok: false, error: "invalid" };
+    const { data: row, error } = await db()
+      .from("payment_proofs")
+      .select("payment_id")
+      .eq("id", proofId)
+      .eq("bill_id", id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!row) return { ok: true, data: null };
+    const refused = await paymentRights(id, row.payment_id, ownerToken);
+    if (refused) return { ok: false, error: refused };
+    const { error: deleteError } = await db().from("payment_proofs").delete().eq("id", proofId).eq("bill_id", id);
+    if (deleteError) throw deleteError;
+    await removePhotos(id, [proofId]);
+    changed(id);
+    return { ok: true, data: null };
+  });
+}
+
+export async function proofLinks(id: string, paymentId: string): Promise<Result<{ id: string; url: string }[]>> {
+  return guard(async () => {
+    if (!z.uuid().safeParse(paymentId).success) return { ok: false, error: "invalid" };
+    if (!(await billIsLive(id))) return { ok: false, error: "not_found" };
+    const { data: rows, error } = await db()
+      .from("payment_proofs")
+      .select("id")
+      .eq("bill_id", id)
+      .eq("payment_id", paymentId)
+      .order("created_at");
+    if (error) throw error;
+    if (rows.length === 0) return { ok: true, data: [] };
+    const { data, error: signError } = await photos().createSignedUrls(
+      rows.map((row) => `${id}/${row.id}`),
+      3600,
+    );
+    if (signError || !data) return { ok: false, error: "not_found" };
+    return {
+      ok: true,
+      data: rows.flatMap((row, i) => (data[i]?.signedUrl ? [{ id: row.id, url: data[i].signedUrl }] : [])),
+    };
   });
 }
 
@@ -704,6 +807,7 @@ export async function removePayment(
         return { ok: false, error: "forbidden" };
     }
     if (row) {
+      const { data: proofs } = await db().from("payment_proofs").select("id").eq("payment_id", paymentId);
       const bill = await readBill(id);
       const doc = bill?.doc;
       const who: Who = !doc ? { role: owner ? "owner" : "member" } : owner ? ownerWho(doc) : memberWho(doc, byId);
@@ -723,6 +827,13 @@ export async function removePayment(
         console.error("[splitin] undo failed:", error);
         return { ok: false, error: "db" };
       }
+      if (proofs?.length)
+        after(() =>
+          removePhotos(
+            id,
+            proofs.map((proof) => proof.id),
+          ),
+        );
     }
     changed(id);
     return { ok: true, data: null };

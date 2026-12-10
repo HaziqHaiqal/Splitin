@@ -49,7 +49,10 @@ export type Payment = {
   amountMinor: number;
   byRole: "member" | "owner";
   createdAt: string;
+  proofs?: string[];
 };
+
+export const PROOFS_PER_PAYMENT = 5;
 
 export type BillRights = {
   people?: Record<string, string>;
@@ -408,7 +411,12 @@ export type PersonSummary = {
   net: number;
 };
 
-export type PlanLine = Transfer & { paymentId?: string; byRole?: Payment["byRole"]; paidAt?: string };
+export type PlanLine = Transfer & {
+  paymentId?: string;
+  byRole?: Payment["byRole"];
+  paidAt?: string;
+  proofs?: string[];
+};
 
 export type BillSummary = {
   total: number;
@@ -457,6 +465,7 @@ export function summarize(doc: BillDoc, payments: readonly Payment[] = []): Bill
         paymentId: p.id,
         byRole: p.byRole,
         paidAt: p.createdAt,
+        proofs: p.proofs,
       })),
     remaining: simplifyDebts(balances).sort(
       (x, y) => ids.indexOf(x.from) - ids.indexOf(y.from) || ids.indexOf(x.to) - ids.indexOf(y.to),

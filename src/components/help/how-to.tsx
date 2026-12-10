@@ -8,6 +8,7 @@ import {
   CameraIcon,
   CheckIcon,
   ChevronDownIcon,
+  ClipIcon,
   PlusIcon,
   ShareIcon,
 } from "@/components/icons";
@@ -634,6 +635,16 @@ function PayDemo() {
               <span style={{ color: "#2f7552" }}>{to}</span>
               <span className="flex-1 border-b border-dotted border-[#c8c7c3]" />
               <span className={done ? "text-[#9b9a96] line-through" : ""}>{plain(amount)}</span>
+              {done ? (
+                <ClipIcon
+                  size={10}
+                  strokeWidth={2.4}
+                  role="img"
+                  aria-hidden={false}
+                  aria-label={t.receipt.withProof}
+                  className="shrink-0 self-center text-[#9b9a96]"
+                />
+              ) : null}
               {done ? (
                 <span className="absolute top-0 right-12 rotate-[-8deg] animate-stamp border-2 border-[#b5413b] bg-[#ffffff] px-1 text-[9px] font-bold tracking-[0.12em] text-[#b5413b]">
                   {t.receipt.paidStamp}

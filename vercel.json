@@ -2,7 +2,7 @@
   "regions": ["hnd1"],
   "schedules": {
     "cleanup": {
-      "schedule": "47 3 * * *",
+      "schedule": "47 11 * * *",
       "timezone": "Asia/Kuala_Lumpur",
       "path": "/api/cleanup",
       "requestMethod": "GET"

@@ -606,7 +606,8 @@ test.describe("adding your own name", () => {
     await expect(ask.getByRole("button", { name: "Change ›" })).toBeVisible();
     await expect(ask.getByRole("button", { name: "Copy account no." })).toBeVisible();
     await expect(ask.getByRole("button", { name: "Save QR" })).toBeVisible();
-    await expect(ask.getByRole("button")).toHaveCount(5);
+    await expect(ask.getByRole("button", { name: "Add photo" })).toBeAttached();
+    await expect(ask.getByRole("button")).toHaveCount(6);
     await page.touchscreen.tap(195, 20);
     await expect(sheet(page)).toHaveCount(0);
   });
@@ -1152,7 +1153,7 @@ test.describe("paying", () => {
       await expect(stamp(page)).toBeVisible();
       expect(await line.getByText("›").evaluate((el) => getComputedStyle(el).animationName)).toBe("arrow");
       await line.click();
-      await expect(sheet(page).getByRole("heading", { name: "Not paid Haziq after all?" })).toBeVisible();
+      await expect(sheet(page).getByRole("heading", { name: "Najmi paid Haziq", exact: true })).toBeVisible();
       await sheet(page).getByRole("button", { name: "Cancel" }).click();
       await expect(sheet(page)).toHaveCount(0);
       expect(await paymentsOf()).toEqual([paid]);
