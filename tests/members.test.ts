@@ -928,7 +928,7 @@ test.describe("joining bills", () => {
   test("each Join button shows what you would pay", async ({ page }) => {
     await openBill(page);
     await addMe(page, "Aiman");
-    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
+    await expect(page.getByText(/^YOUR PART/)).toHaveCount(0);
     await openBillDetail(page, "Hotel");
     await expect(joinButton(page)).toHaveText("Join · RM 75.00");
     await page.keyboard.press("Escape");
@@ -945,13 +945,13 @@ test.describe("joining bills", () => {
     expect((await serverItem("hotel"))?.overrides).toEqual({});
     expect((await serverItem("dinner"))?.participants.includes(id)).toBe(false);
     expect(await eventKinds()).toContain("bill_joined");
-    await expect(page.getByText("Tap a bill to join it or see your part.")).toHaveCount(0);
+    await expect(page.getByText(/^YOUR PART/).first()).toBeVisible();
     await expect(text(page, "75.00 EACH")).toBeAttached();
 
     await button(page, "Undo").click();
     await settled(async () => (await serverItem("hotel"))?.participants.includes(id), false);
     expect((await serverItem("hotel"))?.joins).toBeUndefined();
-    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
+    await expect(page.getByText(/^YOUR PART/)).toHaveCount(0);
   });
 
   test("your part can be written, and set back to equal", async ({ page }) => {
@@ -1008,7 +1008,7 @@ test.describe("joining bills", () => {
     await expect(text(page, "You left Hotel")).toBeVisible();
     await settled(async () => (await serverItem("hotel"))?.participants.includes(id), false);
     expect(await eventKinds()).toContain("bill_left");
-    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
+    await expect(page.getByText(/^YOUR PART/)).toHaveCount(0);
   });
 
   test("a bill someone else put you in can't be left or changed here", async ({ page }) => {

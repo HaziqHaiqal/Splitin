@@ -185,6 +185,10 @@ export const ta: Dictionary = {
     total: "மொத்தம்",
     peopleEach: "{count} பேர் × ஒருவருக்கு",
     settleUp: "யார் யாருக்குச் செலுத்த வேண்டும்",
+    yourPart: "உங்கள் பங்கு {amount}",
+    joinFor: "இணை · {amount}",
+    join: "இணை",
+    edit: "திருத்து",
     pays: "→",
     nothingToSettle: "செலுத்த எதுவும் இல்லை",
     payTo: "செலுத்த வேண்டியவர்",
@@ -291,7 +295,6 @@ export const ta: Dictionary = {
     myName: "பெயரைத் திருத்து",
     ownerLinkCopied:
       "உரிமையாளர் இணைப்பு நகலெடுக்கப்பட்டது. இந்தப் பில்லை நிர்வகிக்க வேறொரு போனில் திறக்கவும். இதை ரகசியமாக வைத்திருங்கள்.",
-    tapBillHint: "இணைய அல்லது உங்கள் பங்கைப் பார்க்க ஒரு பில்லைத் தட்டவும்.",
     yourShare: "உங்கள் பங்கு {amount}",
     paidBy: "{name} {amount} செலுத்தினார்",
     youPaid: "நீங்கள் {amount} செலுத்தினீர்கள்",
