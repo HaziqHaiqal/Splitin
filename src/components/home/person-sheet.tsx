@@ -5,7 +5,7 @@ import { Avatar } from "@/components/avatar";
 import { useToast } from "@/components/toast";
 import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { withoutPerson, type BillDoc, type Person } from "@/lib/bill";
+import { pays, withoutPerson, type BillDoc, type Person } from "@/lib/bill";
 import { cn } from "@/lib/utils";
 import { BankFields, useBankDetails } from "./bank-fields";
 
@@ -46,7 +46,7 @@ export function PersonForm({ person, doc, update, onDone, pinned = false }: Form
   };
 
   const remove = () => {
-    if (doc.items.some((i) => i.paidBy === person.id)) {
+    if (doc.items.some((i) => pays(i, person.id))) {
       toast({ message: fmt(t.person.paidABill, { name: person.name }) });
       return;
     }

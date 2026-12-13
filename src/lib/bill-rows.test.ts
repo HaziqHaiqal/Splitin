@@ -16,7 +16,7 @@ const doc: BillDoc = {
       id: "hotel",
       name: "Hotel",
       amountMinor: 1001,
-      paidBy: "h",
+      payers: [{ id: "h", amountMinor: 1001 }],
       participants: ["n", "h"],
       overrides: { n: 500 },
       addedAt: "2026-10-31T02:30:00.000Z",
@@ -27,7 +27,7 @@ const doc: BillDoc = {
 const rights = { people: { n: "p-hash" }, items: { hotel: "i-hash" }, joins: { hotel: { n: "j-hash" } } };
 
 function rowOf(source: BillDoc): BillRow {
-  const { p_bill, p_people, p_items, p_shares } = saveArgs(source, rights);
+  const { p_bill, p_people, p_items, p_shares, p_payers } = saveArgs(source, rights);
   return {
     id: "TE5TB4RS",
     title: p_bill.title,
@@ -41,7 +41,11 @@ function rowOf(source: BillDoc): BillRow {
     created_at: source.createdAt,
     expires_at: source.createdAt,
     bill_people: p_people,
-    bill_items: p_items.map((i) => ({ ...i, item_shares: p_shares.filter((s) => s.item_id === i.id) })),
+    bill_items: p_items.map((i) => ({
+      ...i,
+      item_shares: p_shares.filter((s) => s.item_id === i.id),
+      item_payers: p_payers.filter((p) => p.item_id === i.id),
+    })),
     payments: [],
   };
 }

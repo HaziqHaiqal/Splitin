@@ -17,11 +17,13 @@ export type Charges = { subtotalMinor: number; serviceBp?: number; taxBp?: numbe
 
 export type ItemLine = { name: string; amountMinor: number; offMinor?: number; printedMinor?: number; who: string[] };
 
+export type Payer = { id: string; amountMinor: number };
+
 export type Item = {
   id: string;
   name: string;
   amountMinor: number;
-  paidBy: string;
+  payers: Payer[];
   participants: string[];
   overrides: Record<string, number>;
   charges?: Charges;
@@ -29,6 +31,10 @@ export type Item = {
   addedAt?: string;
   joins?: Record<string, Join>;
 };
+
+export const pays = (item: Pick<Item, "payers">, id: string) => item.payers.some((p) => p.id === id);
+export const payerLabel = (item: Pick<Item, "payers">, nameOf: (id: string) => string) =>
+  nameOf(item.payers[0]?.id ?? "") + (item.payers.length > 1 ? ` +${item.payers.length - 1}` : "");
 
 export type PreviewItem = Item & { newPeople?: Person[] };
 
@@ -174,7 +180,7 @@ export function ownerOf(doc: BillDoc): Person | undefined {
 
 export function activePeople(doc: BillDoc): Person[] {
   if (doc.items.length === 0) return doc.people;
-  return doc.people.filter((p) => doc.items.some((i) => i.paidBy === p.id || i.participants.includes(p.id)));
+  return doc.people.filter((p) => doc.items.some((i) => pays(i, p.id) || i.participants.includes(p.id)));
 }
 
 export function latestMemberChange(doc: BillDoc, after = ""): string {
@@ -254,7 +260,7 @@ export function mergeMemberChanges(server: BillDoc, local: BillDoc, seenAt: stri
       i.addedAt &&
       i.addedAt > seenAt &&
       !localItems.has(i.id) &&
-      known.has(i.paidBy) &&
+      i.payers.every((p) => known.has(p.id)) &&
       i.participants.every((id) => known.has(id)),
   );
 
@@ -473,7 +479,7 @@ export function summarize(doc: BillDoc, payments: readonly Payment[] = []): Bill
   const all = billShares(doc);
   for (const item of doc.items) {
     total += item.amountMinor;
-    paid[item.paidBy] = (paid[item.paidBy] ?? 0) + item.amountMinor;
+    for (const p of item.payers) paid[p.id] = (paid[p.id] ?? 0) + p.amountMinor;
     for (const [id, amount] of Object.entries(all.get(item.id) ?? {})) share[id] = (share[id] ?? 0) + amount;
   }
 

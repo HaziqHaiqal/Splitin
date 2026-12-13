@@ -2,7 +2,7 @@ import { liveRights, type BillDoc, type BillRights, type ItemLine, type Payment 
 import type { BillEvent, EventBody, Who } from "./history";
 
 const SHARE_COLUMNS = "person_id, position, amount_override, browser_hash, joined_at";
-const ITEM_COLUMNS = `id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, paid_by, browser_hash, added_at, item_shares(${SHARE_COLUMNS})`;
+const ITEM_COLUMNS = `id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, browser_hash, added_at, item_shares(${SHARE_COLUMNS}), item_payers(person_id, position, amount_minor)`;
 const PERSON_COLUMNS = "id, position, name, color, bank, account_no, pay_qr, browser_hash, added_at, details_at";
 const PAYMENT_COLUMNS =
   "id, from_person, to_person, amount_minor, by_role, browser_hash, created_at, payment_proofs(id, created_at)";
@@ -28,10 +28,10 @@ export type ItemRow = {
   service_bp: number | null;
   tax_bp: number | null;
   lines: ItemLine[] | null;
-  paid_by: string;
   browser_hash: string | null;
   added_at: string | null;
   item_shares: ShareRow[];
+  item_payers: { person_id: string; position: number; amount_minor: number }[];
 };
 
 export type PersonRow = {
@@ -121,7 +121,9 @@ export function docFromRow(row: BillRow): BillDoc {
                 taxBp: i.tax_bp ?? undefined,
               },
         lines: i.lines ?? undefined,
-        paidBy: i.paid_by,
+        payers: [...i.item_payers]
+          .sort((a, b) => a.position - b.position)
+          .map((p) => ({ id: p.person_id, amountMinor: Number(p.amount_minor) })),
         participants: i.item_shares.map((s) => s.person_id),
         overrides: Object.fromEntries(
           i.item_shares.filter((s) => s.amount_override !== null).map((s) => [s.person_id, Number(s.amount_override)]),
@@ -204,7 +206,6 @@ export function saveArgs(doc: BillDoc, rights: BillRights) {
       service_bp: i.charges?.serviceBp ?? null,
       tax_bp: i.charges?.taxBp ?? null,
       lines: i.lines ?? null,
-      paid_by: i.paidBy,
       browser_hash: live.items?.[i.id] ?? null,
       added_at: i.addedAt ?? null,
     })),
@@ -217,6 +218,9 @@ export function saveArgs(doc: BillDoc, rights: BillRights) {
         browser_hash: live.joins?.[i.id]?.[person] ?? null,
         joined_at: i.joins?.[person]?.at ?? null,
       })),
+    ),
+    p_payers: doc.items.flatMap((i) =>
+      i.payers.map((p, position) => ({ item_id: i.id, person_id: p.id, position, amount_minor: p.amountMinor })),
     ),
   };
 }

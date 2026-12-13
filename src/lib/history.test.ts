@@ -3,7 +3,7 @@ import type { BillDoc, Item } from "./bill";
 import { createdEvent, diffDocs, memberWho, ownerWho } from "./history";
 
 const everyone = ["h", "n"];
-const water: Item = { id: "w", name: "Water", amountMinor: 5000, paidBy: "h", participants: everyone, overrides: {} };
+const water: Item = { id: "w", name: "Water", amountMinor: 5000, payers: [{ id: "h", amountMinor: 5000 }], participants: everyone, overrides: {} };
 const base: BillDoc = {
   title: "Trip",
   currency: "MYR",
@@ -17,7 +17,7 @@ const base: BillDoc = {
 
 describe("createdEvent", () => {
   it("keeps the bills the bill started with, with the payer's name", () => {
-    expect(createdEvent({ ...base, items: [water, { ...water, id: "x", name: "Gas", paidBy: "n" }] })).toEqual({
+    expect(createdEvent({ ...base, items: [water, { ...water, id: "x", name: "Gas", payers: [{ id: "n", amountMinor: water.amountMinor }] }] })).toEqual({
       kind: "created",
       items: [
         { name: "Water", amountMinor: 5000, payer: "Haziq" },
@@ -72,7 +72,7 @@ describe("diffDocs", () => {
   });
 
   it("reports added and deleted items", () => {
-    const food: Item = { ...water, id: "f", name: "Food", amountMinor: 9000, paidBy: "n" };
+    const food: Item = { ...water, id: "f", name: "Food", amountMinor: 9000, payers: [{ id: "n", amountMinor: 9000 }] };
     expect(diffDocs(base, { ...base, items: [water, food] })).toEqual([
       { kind: "item_added", name: "Food", amountMinor: 9000, payer: "Najmi" },
     ]);
@@ -82,7 +82,7 @@ describe("diffDocs", () => {
   });
 
   it("reports exactly what changed on an item", () => {
-    const edited: Item = { ...water, name: "Air", amountMinor: 6000, paidBy: "n", overrides: { h: 100 } };
+    const edited: Item = { ...water, name: "Air", amountMinor: 6000, payers: [{ id: "n", amountMinor: 6000 }], overrides: { h: 100 } };
     expect(diffDocs(base, { ...base, items: [edited] })).toEqual([
       {
         kind: "item_edited",

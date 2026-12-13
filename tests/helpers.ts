@@ -16,7 +16,7 @@ export const hotel: Item = {
   id: "hotel",
   name: "Hotel",
   amountMinor: 30000,
-  paidBy: "h",
+  payers: [{ id: "h", amountMinor: 30000 }],
   participants: everyone,
   overrides: {},
 };
@@ -24,7 +24,7 @@ export const dinner: Item = {
   id: "dinner",
   name: "Dinner",
   amountMinor: 9000,
-  paidBy: "a",
+  payers: [{ id: "a", amountMinor: 9000 }],
   participants: everyone,
   overrides: {},
 };

@@ -26,7 +26,7 @@ test("the page stays still behind the form while typing", async ({ page }) => {
       ...trip.items[0],
       id: `bill${i}`,
       name: `Bill ${i}`,
-      paidBy: "p0",
+      payers: [{ id: "p0", amountMinor: trip.items[0].amountMinor }],
       participants: ["p0", "p1"],
     })),
   });

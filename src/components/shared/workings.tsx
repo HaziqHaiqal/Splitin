@@ -275,7 +275,7 @@ export function Workings({
       ...debtEdges(step > 0 ? w.steps[step - 1].debts : [], "old").filter((e) => !touched.has(`${e.from}>${e.to}`)),
       ...changed,
     ];
-    title = fmt(h.paid, { name: name(s.item.paidBy), item: s.item.name, amount: money(s.item.amountMinor) });
+    title = fmt(h.paid, { name: names(s.item.payers.map((p) => p.id)), item: s.item.name, amount: money(s.item.amountMinor) });
 
     const values = Object.values(s.shares);
     const low = Math.min(...values);
@@ -304,11 +304,11 @@ export function Workings({
     const out = doc.people.filter((p) => !(p.id in s.shares)).map((p) => p.id);
     if (out.length) lines.push(fmt(h.notIn, { names: names(out) }));
     const fresh = s.changes.filter((c) => c.kind === "new");
-    for (const amount of [...new Set(fresh.map((c) => c.amount))]) {
-      const who = fresh.filter((c) => c.amount === amount).map((c) => c.from);
-      lines.push(
-        fmt(who.length > 1 ? h.owe : h.owes, { names: names(who), to: name(s.item.paidBy), amount: money(amount) }),
-      );
+    for (const group of [...new Set(fresh.map((c) => `${c.to}>${c.amount}`))]) {
+      const same = fresh.filter((c) => `${c.to}>${c.amount}` === group);
+      const who = same.map((c) => c.from);
+      const { to, amount } = same[0];
+      lines.push(fmt(who.length > 1 ? h.owe : h.owes, { names: names(who), to: name(to), amount: money(amount) }));
     }
     for (const c of s.changes) {
       if (c.kind === "more")
