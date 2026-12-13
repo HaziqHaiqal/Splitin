@@ -33,7 +33,7 @@ import {
 import { NameChip, NotListedChip, PickOrType } from "@/components/name-chip";
 import { PayQr } from "@/components/pay-qr";
 import { PrinterPage } from "@/components/receipt/printer";
-import { Receipt, type ReceiptWord } from "@/components/receipt/receipt";
+import { Receipt, type Mine, type ReceiptWord } from "@/components/receipt/receipt";
 import { Sheet } from "@/components/sheet";
 import { useToast } from "@/components/toast";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
@@ -745,10 +745,12 @@ export function BillPage({
     onClick: makeOwnerLink,
   });
 
-  const itemHint =
-    me && !owner && !locked && doc.items.length > 0 && !doc.items.some((i) => i.participants.includes(me))
-      ? t.page.tapBillHint
-      : undefined;
+  const mineOf = (item: Item): Mine | null => {
+    if (rules.canEdit(item)) return { kind: "edit" };
+    if (!me) return null;
+    if (item.participants.includes(me)) return { kind: "part", amount: sharesIn(doc, item)[me] ?? 0 };
+    return rules.dim(item) ? null : { kind: "join", amount: joinShare(item, me) };
+  };
 
   const canTap = (line: PlanLine) => {
     if (owner) return true;
@@ -1433,7 +1435,7 @@ export function BillPage({
             freshItemId={freshId}
             highlight={desktop ? openId : null}
             hint={quietPaper ? undefined : lineHint()}
-            itemHint={quietPaper ? undefined : itemHint}
+            mine={quietPaper ? undefined : mineOf}
             onItem={quietPaper ? undefined : tapItem}
             onHint={!named ? () => showAsk({ kind: "who", then: () => undefined }) : undefined}
             onLine={quietPaper ? undefined : tapLine}

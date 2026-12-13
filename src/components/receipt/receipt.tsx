@@ -146,7 +146,7 @@ export type ReceiptProps = {
   onLine?: (line: PlanLine) => void;
   canTap?: (line: PlanLine) => boolean;
   hint?: string;
-  itemHint?: string;
+  mine?: (item: Item) => Mine | null;
   onHint?: () => void;
   variant?: "draft" | "full";
   people?: { key: number; fresh?: boolean } | null;
@@ -160,6 +160,8 @@ export type ReceiptProps = {
   blank?: boolean;
 };
 
+export type Mine = { kind: "part"; amount: number } | { kind: "join"; amount: number | null } | { kind: "edit" };
+
 export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt(
   {
     doc,
@@ -170,7 +172,7 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
     onLine,
     canTap,
     hint,
-    itemHint,
+    mine,
     onHint,
     variant = "full",
     people,
@@ -219,7 +221,15 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
     paddingRight: BY_COL + TOTAL_COL + COL_GAP * 2,
   };
 
-  const billLine = (item: Item, detail: string, kind: "plain" | "fresh" | "ghost") => {
+  const billLine = (item: Item, each: string, kind: "plain" | "fresh" | "ghost") => {
+    const own = kind === "ghost" ? null : (mine?.(item) ?? null);
+    const detail = !own
+      ? each
+      : own.kind === "part"
+        ? `${fmt(r.yourPart, { amount: plain(own.amount) })} ›`
+        : own.kind === "join"
+          ? `${own.amount === null ? r.join : fmt(r.joinFor, { amount: plain(own.amount) })} ›`
+          : `${each ? `${each} · ` : ""}${r.edit} ›`;
     const charges = chargesLine(item);
     const body = (
       <>
@@ -242,7 +252,7 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
           </span>
         ) : null}
         {detail ? (
-          <span className="relative block" style={detailStyle}>
+          <span className="relative block" style={own?.kind === "join" ? { ...detailStyle, color: "#2f7552" } : detailStyle}>
             {detail.split(" · ").map((part, i) => (
               <Fragment key={i}>
                 {i > 0 ? " · " : ""}
@@ -261,7 +271,7 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
     );
     if (onItem && kind !== "ghost") {
       return (
-        <button key={item.id} type="button" onClick={() => onItem(item)} className={cn(shape, "hover:bg-[#f3f2ef]")}>
+        <button key={item.id} type="button" onClick={() => onItem(item)} className={cn(shape, "hover:bg-[#f3f2ef] active:bg-[#ebeae6]")}>
           {body}
         </button>
       );
@@ -346,11 +356,6 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
               <span>{r.by}</span>
               <span style={{ textAlign: "right" }}>{r.total}</span>
             </span>
-            {itemHint ? (
-              <span className="block pb-1 font-sans text-[11.5px] font-semibold" style={{ color: MUTED }}>
-                {itemHint}
-              </span>
-            ) : null}
             {rows.map(({ item, detail }) =>
               preview?.id === item.id
                 ? billLine(preview, previewDetail, "ghost")
