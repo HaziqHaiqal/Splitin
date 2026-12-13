@@ -156,7 +156,7 @@ export const ms: Dictionary = {
     scannedOne: "Diimbas · 1 item",
     paidBy: "{name} bayar",
     someoneElsePaid: "+ Orang lain bayar sebahagian",
-    paysRest: "{name} bayar bakinya: {amount}",
+    paysRest: "{name} bayar {amount} · Jumlah {total}",
     paidPart: "Jumlah dibayar {name}",
     removePayer: "Buang {name} sebagai pembayar",
     totalPaid: "Jumlah dibayar",

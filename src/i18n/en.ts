@@ -154,7 +154,7 @@ export const en = {
     scannedOne: "Scanned · 1 item",
     paidBy: "{name} paid",
     someoneElsePaid: "+ Someone else paid part",
-    paysRest: "{name} paid the rest: {amount}",
+    paysRest: "{name} paid {amount} · Total {total}",
     paidPart: "Amount {name} paid",
     removePayer: "Remove {name} as payer",
     totalPaid: "Total paid",
