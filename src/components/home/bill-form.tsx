@@ -25,7 +25,7 @@ import { loadPhoto, savePhoto } from "@/lib/receipt-photos";
 import { lineSplit, linesMatch, SCAN_TYPES, type Scan, type ScanError, type ScanLine } from "@/lib/receipt-scan";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { cn, newId, parseNames } from "@/lib/utils";
-import { OtherPayers, otherPayersFrom, payersOf, type OtherPayer } from "./other-payers";
+import { OtherPayers, otherPayersFrom, othersPaid, payersOf, type OtherPayer } from "./other-payers";
 import { ChoiceChip, PersonChips } from "./person-chips";
 import { Avatar } from "@/components/avatar";
 
@@ -77,7 +77,9 @@ export function BillForm({
   const everyone = people.map((p) => p.id);
 
   const [name, setName] = useState(item?.name ?? "");
-  const [amount, setAmount] = useState(item ? toInputValue(baseOf(item), "MYR") : "");
+  const [amount, setAmount] = useState(
+    item ? toInputValue(baseOf(item) - (item.lines ? 0 : othersPaid(item.payers)), "MYR") : "",
+  );
   const saved = item?.charges;
   const [showCharges, setShowCharges] = useState(Boolean(saved));
   const [service, setService] = useState(rateOf(saved?.serviceBp, "10"));
@@ -114,7 +116,8 @@ export function BillForm({
   const openRow = useRef<HTMLLIElement>(null);
   const desktop = useIsDesktop();
 
-  const amountMinor = parse(amount) ?? 0;
+  const extraPaid = receipt !== null && lines !== null ? 0 : othersPaid(payersOf(paidBy, others, 0).payers);
+  const amountMinor = (parse(amount) ?? 0) + extraPaid;
   const included = everyone.filter((id) => participants.includes(id));
   const liveOverrides = { ...overrides };
   if (editing && editing.value !== editing.start) {
@@ -697,6 +700,7 @@ export function BillForm({
                 main={paidBy}
                 others={others}
                 restMinor={paying.restMinor}
+                totalMinor={totalMinor}
                 onChange={setOthers}
               />
             </div>
@@ -1153,6 +1157,7 @@ export function BillForm({
                 main={paidBy}
                 others={others}
                 restMinor={paying.restMinor}
+                totalMinor={totalMinor}
                 onChange={setOthers}
               />
             </div>

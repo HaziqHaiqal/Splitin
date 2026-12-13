@@ -1423,7 +1423,7 @@ export function BillPage({
             </>
           )
         }
-        follow={previewing ? JSON.stringify(previewing) : undefined}
+        follow={previewing && view?.kind !== "edit" ? JSON.stringify(previewing) : undefined}
         paper={
           <Receipt
             doc={doc}

@@ -34,7 +34,7 @@ export type Item = {
 
 export const pays = (item: Pick<Item, "payers">, id: string) => item.payers.some((p) => p.id === id);
 export const payerLabel = (item: Pick<Item, "payers">, nameOf: (id: string) => string) =>
-  nameOf(item.payers[0]?.id ?? "") + (item.payers.length > 1 ? ` +${item.payers.length - 1}` : "");
+  item.payers.map((p) => nameOf(p.id)).join(" & ");
 
 export type PreviewItem = Item & { newPeople?: Person[] };
 

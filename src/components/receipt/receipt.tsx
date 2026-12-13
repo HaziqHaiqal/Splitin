@@ -17,7 +17,6 @@ import {
   type PlanLine,
   type Person,
   type PreviewItem,
-  payerLabel,
 } from "@/lib/bill";
 
 const INK = "#37352f";
@@ -193,7 +192,13 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
   const newPeople = preview?.newPeople ?? [];
   const counted: BillDoc =
     !draft && preview && preview.payers.length > 0 && preview.amountMinor > 0
-      ? { ...doc, people: [...doc.people, ...newPeople], items: [...doc.items, preview] }
+      ? {
+          ...doc,
+          people: [...doc.people, ...newPeople],
+          items: doc.items.some((i) => i.id === preview.id)
+            ? doc.items.map((i) => (i.id === preview.id ? preview : i))
+            : [...doc.items, preview],
+        }
       : doc;
   const summary = summarize(counted, payments);
   const name = (id: string) => [...doc.people, ...newPeople].find((p) => p.id === id)?.name.toUpperCase() ?? "?";
@@ -238,14 +243,21 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
           style={{ gridTemplateColumns: `minmax(0,1fr) ${BY_COL}px ${TOTAL_COL}px`, columnGap: COL_GAP }}
         >
           <span className="truncate">{item.name.trim() ? item.name.toUpperCase() : "…"}</span>
-          <span className="truncate">{payerLabel(item, name)}</span>
-          <span style={{ textAlign: "right" }}>{item.amountMinor > 0 ? plain(item.amountMinor) : "–"}</span>
+          {item.payers.length > 1 ? (
+            item.payers.map((p, i) => (
+              <Fragment key={p.id}>
+                {i > 0 ? <span /> : null}
+                <span className="truncate">{name(p.id)}</span>
+                <span style={{ textAlign: "right" }}>{plain(p.amountMinor)}</span>
+              </Fragment>
+            ))
+          ) : (
+            <>
+              <span className="truncate">{name(item.payers[0]?.id ?? "")}</span>
+              <span style={{ textAlign: "right" }}>{item.amountMinor > 0 ? plain(item.amountMinor) : "–"}</span>
+            </>
+          )}
         </span>
-        {item.payers.length > 1 ? (
-          <span className="block" style={detailStyle}>
-            {item.payers.map((p) => `${name(p.id)} ${plain(p.amountMinor)}`).join(" · ")}
-          </span>
-        ) : null}
         {charges ? (
           <span className="block" style={detailStyle}>
             {charges}

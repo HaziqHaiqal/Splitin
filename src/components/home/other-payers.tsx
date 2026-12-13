@@ -13,6 +13,8 @@ export type OtherPayer = { id: string; value: string };
 export const otherPayersFrom = (payers: readonly Payer[] = []): OtherPayer[] =>
   payers.slice(1).map((p) => ({ id: p.id, value: toInputValue(p.amountMinor, "MYR") }));
 
+export const othersPaid = (payers: readonly Payer[]) => payers.slice(1).reduce((sum, p) => sum + p.amountMinor, 0);
+
 export function payersOf(main: string, others: readonly OtherPayer[], totalMinor: number) {
   const rest = others
     .filter((o) => o.id !== main)
@@ -28,12 +30,14 @@ export function OtherPayers({
   main,
   others,
   restMinor,
+  totalMinor,
   onChange,
 }: {
   people: readonly Person[];
   main: string;
   others: readonly OtherPayer[];
   restMinor: number;
+  totalMinor: number;
   onChange: (others: OtherPayer[]) => void;
 }) {
   const { t, money } = useI18n();
@@ -47,7 +51,7 @@ export function OtherPayers({
     <div className="flex flex-col gap-1.5">
       {shown.length > 0 ? (
         <span className={restMinor > 0 ? "text-[12.5px] text-muted" : "text-[12.5px] font-semibold text-owe"}>
-          {restMinor > 0 ? fmt(t.bill.paysRest, { name: nameOf(main), amount: money(restMinor) }) : t.join.tooMuch}
+          {restMinor > 0 ? fmt(t.bill.paysRest, { name: nameOf(main), amount: money(restMinor), total: money(totalMinor) }) : t.join.tooMuch}
         </span>
       ) : null}
       {shown.map((o) => (
