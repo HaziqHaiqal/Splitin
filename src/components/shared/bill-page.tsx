@@ -46,6 +46,7 @@ import {
   latestMemberChange,
   leaveItem,
   ownerOf,
+  pays,
   previewMyBills,
   previewPayment,
   repeatedName,
@@ -526,7 +527,7 @@ export function BillPage({
 
   const cantRemove = (id: string) => {
     const name = nameOf(id);
-    if (bill.doc.items.some((i) => i.paidBy === id)) return fmt(t.person.paidABill, { name });
+    if (bill.doc.items.some((i) => pays(i, id))) return fmt(t.person.paidABill, { name });
     if (bill.payments.some((p) => p.from === id || p.to === id)) return fmt(t.person.hasPayment, { name });
     const only = bill.doc.items.find((i) => i.participants.length === 1 && i.participants[0] === id);
     return only ? fmt(t.page.nobodyLeft, { name: only.name }) : null;

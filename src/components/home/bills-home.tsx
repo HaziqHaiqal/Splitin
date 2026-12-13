@@ -32,7 +32,7 @@ import { useShareReceipt } from "@/hooks/use-share-receipt";
 import { useToast } from "@/components/toast";
 import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import type { BillDoc, PreviewItem } from "@/lib/bill";
+import { payerLabel, type BillDoc, type PreviewItem } from "@/lib/bill";
 import {
   emptyDraft,
   moveSharedDraft,
@@ -316,7 +316,7 @@ export function BillsHome() {
                 >
                   <span className="min-w-0 truncate">
                     <b className="text-[14.5px]">{item.name}</b>
-                    <span className="text-[13px] text-muted"> · {nameOf(item.paidBy)}</span>
+                    <span className="text-[13px] text-muted"> · {payerLabel(item, nameOf)}</span>
                   </span>
                   <b className="shrink-0 text-[14.5px] tabular">{money(item.amountMinor)}</b>
                 </button>

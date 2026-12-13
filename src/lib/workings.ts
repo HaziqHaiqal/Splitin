@@ -1,4 +1,5 @@
 import { billShares, summarize, type BillDoc, type Item, type Payment, type PlanLine } from "./bill";
+import type { Allocation } from "./money";
 
 export type Debt = { from: string; to: string; amount: number };
 
@@ -37,6 +38,25 @@ const list = (owed: Map<string, number>): Debt[] =>
     return { from, to, amount };
   });
 
+function itemDebts(item: Item, shares: Allocation) {
+  const paid = new Map(item.payers.map((p) => [p.id, p.amountMinor]));
+  const net = (id: string) => (paid.get(id) ?? 0) - (shares[id] ?? 0);
+  const owing = Object.keys(shares)
+    .filter((id) => net(id) < 0)
+    .map((id) => ({ id, left: -net(id) }));
+  const owed = item.payers.filter((p) => net(p.id) > 0).map((p) => ({ id: p.id, left: net(p.id) }));
+  const debts: { from: string; to: string; owes: number }[] = [];
+  for (const debtor of owing)
+    for (const creditor of owed) {
+      const owes = Math.min(debtor.left, creditor.left);
+      if (owes <= 0) continue;
+      debts.push({ from: debtor.id, to: creditor.id, owes });
+      debtor.left -= owes;
+      creditor.left -= owes;
+    }
+  return debts;
+}
+
 export function workings(doc: BillDoc, payments: readonly Payment[] = []): Workings {
   const owed = new Map<string, number>();
   const steps: ItemStep[] = [];
@@ -44,10 +64,8 @@ export function workings(doc: BillDoc, payments: readonly Payment[] = []): Worki
 
   for (const item of doc.items) {
     const shares = all.get(item.id) ?? {};
-    const payer = item.paidBy;
     const changes: Change[] = [];
-    for (const [id, owes] of Object.entries(shares)) {
-      if (id === payer || owes <= 0) continue;
+    for (const { from: id, to: payer, owes } of itemDebts(item, shares)) {
       const before = owed.get(key(id, payer)) ?? 0;
       const back = owed.get(key(payer, id)) ?? 0;
       if (back === 0) {

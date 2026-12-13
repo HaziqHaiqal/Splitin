@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { BillDoc } from "@/lib/bill";
+import type { BillDoc, Item } from "@/lib/bill";
 
 const listeners = new Set<() => void>();
 
@@ -79,11 +79,18 @@ export function emptyDraft(): Draft {
   };
 }
 
+function withPayers(item: Item & { paidBy?: string }): Item {
+  if (Array.isArray(item.payers) || !item.paidBy) return item;
+  const { paidBy, ...rest } = item;
+  return { ...rest, payers: [{ id: paidBy, amountMinor: item.amountMinor }] };
+}
+
 function parseDraft(raw: string | null | undefined): Draft | null {
   if (!raw) return null;
   try {
     const value = JSON.parse(raw) as Draft;
-    return value && value.doc && Array.isArray(value.doc.people) ? value : null;
+    if (!value?.doc || !Array.isArray(value.doc.people) || !Array.isArray(value.doc.items)) return null;
+    return { ...value, doc: { ...value.doc, items: value.doc.items.map(withPayers) } };
   } catch {
     return null;
   }

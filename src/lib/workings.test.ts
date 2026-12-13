@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { BillDoc, Item } from "./bill";
+import { summarize, type BillDoc, type Item } from "./bill";
+import { itemSchema } from "./bill-schema";
 import { workings } from "./workings";
 
 const everyone = ["hf", "hz", "fz", "sm", "am"];
@@ -7,7 +8,7 @@ const item = (id: string, amountMinor: number, paidBy: string, participants = ev
   id,
   name: id,
   amountMinor,
-  paidBy,
+  payers: [{ id: paidBy, amountMinor }],
   participants,
   overrides: {},
 });
@@ -79,5 +80,44 @@ describe("workings", () => {
     expect(more.steps[1].changes).toEqual([
       { kind: "more", from: "hz", to: "hf", before: 150, added: 250, amount: 400 },
     ]);
+  });
+});
+
+describe("a bill paid by several people", () => {
+  const ikan: Item = {
+    ...item("ikan", 11800, "hf", ["hf", "hz", "fz", "sm"]),
+    payers: [
+      { id: "hf", amountMinor: 10000 },
+      { id: "hz", amountMinor: 1800 },
+    ],
+  };
+  const several: BillDoc = { ...doc, items: [ikan] };
+
+  it("has each person owe only what they did not pay, to whoever paid more", () => {
+    expect(workings(several).steps[0].changes).toEqual([
+      { kind: "new", from: "hz", to: "hf", amount: 1150 },
+      { kind: "new", from: "fz", to: "hf", amount: 2950 },
+      { kind: "new", from: "sm", to: "hf", amount: 2950 },
+    ]);
+  });
+
+  it("counts what each payer put in", () => {
+    const people = summarize(several).people;
+    expect(people.find((p) => p.id === "hf")).toMatchObject({ paid: 10000, net: 7050 });
+    expect(people.find((p) => p.id === "hz")).toMatchObject({ paid: 1800, net: -1150 });
+  });
+
+  it("refuses payers that don't add up to the bill, or the same person twice", () => {
+    expect(itemSchema.safeParse(ikan).success).toBe(true);
+    expect(itemSchema.safeParse({ ...ikan, amountMinor: 12000 }).success).toBe(false);
+    expect(
+      itemSchema.safeParse({
+        ...ikan,
+        payers: [
+          { id: "hf", amountMinor: 5900 },
+          { id: "hf", amountMinor: 5900 },
+        ],
+      }).success,
+    ).toBe(false);
   });
 });

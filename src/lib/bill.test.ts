@@ -38,9 +38,9 @@ const houseBills: BillDoc = {
   createdAt: "2026-10-05T13:40:00Z",
   people,
   items: [
-    { id: "1", name: "Bill api", amountMinor: 20160, paidBy: "a", participants: all, overrides: {} },
-    { id: "2", name: "Indah Water", amountMinor: 18000, paidBy: "h", participants: all, overrides: {} },
-    { id: "3", name: "Wifi", amountMinor: 9220, paidBy: "h", participants: all, overrides: {} },
+    { id: "1", name: "Bill api", amountMinor: 20160, payers: [{ id: "a", amountMinor: 20160 }], participants: all, overrides: {} },
+    { id: "2", name: "Indah Water", amountMinor: 18000, payers: [{ id: "h", amountMinor: 18000 }], participants: all, overrides: {} },
+    { id: "3", name: "Wifi", amountMinor: 9220, payers: [{ id: "h", amountMinor: 9220 }], participants: all, overrides: {} },
   ],
 };
 
@@ -172,7 +172,7 @@ describe("member items", () => {
     id: "f",
     name: "Petrol",
     amountMinor: 6000,
-    paidBy: "n",
+    payers: [{ id: "n", amountMinor: 6000 }],
     participants: all,
     overrides: {},
     addedAt: "2026-10-31T10:00:00.000Z",
@@ -223,9 +223,9 @@ describe("member items", () => {
       ...houseBills,
       people: trio,
       items: [
-        { id: "1", name: "Hotel", amountMinor: 30000, paidBy: "h", participants: everyone, overrides: {} },
-        { ...memberItem, id: "2", amountMinor: 6000, paidBy: "n", participants: everyone },
-        { ...memberItem, id: "3", name: "Food", amountMinor: 9000, paidBy: "a", participants: everyone },
+        { id: "1", name: "Hotel", amountMinor: 30000, payers: [{ id: "h", amountMinor: 30000 }], participants: everyone, overrides: {} },
+        { ...memberItem, id: "2", amountMinor: 6000, payers: [{ id: "n", amountMinor: 6000 }], participants: everyone },
+        { ...memberItem, id: "3", name: "Food", amountMinor: 9000, payers: [{ id: "a", amountMinor: 9000 }], participants: everyone },
       ],
     };
     const lines = summarize(trip).remaining.map((l) => [l.from, l.to, l.amount]);
@@ -293,7 +293,7 @@ describe("itemSplitText", () => {
     id: "x",
     name: "Bill",
     amountMinor,
-    paidBy: "h",
+    payers: [{ id: "h", amountMinor }],
     participants,
     overrides,
   });
@@ -326,7 +326,7 @@ describe("evenShare", () => {
     id: "x",
     name: "Electricity",
     amountMinor,
-    paidBy: "h",
+    payers: [{ id: "h", amountMinor }],
     participants,
     overrides,
   });
@@ -378,7 +378,7 @@ describe("service charge and SST", () => {
     id: "d",
     name: "Dinner",
     amountMinor: 11660,
-    paidBy: "h",
+    payers: [{ id: "h", amountMinor: 11660 }],
     participants: ["h", "n", "a"],
     overrides: { h: 4000 },
     charges: { subtotalMinor: 10000, serviceBp: 1000, taxBp: 600 },
@@ -452,8 +452,8 @@ describe("spare sen across the whole bill", () => {
     createdAt: "2026-12-11T00:00:00.000Z",
     people: people.map((id, color) => ({ id, name: id, color })),
     items: [
-      { id: "fuel", name: "Minyak", amountMinor: 7266, paidBy: "h", participants: people, overrides: {} },
-      { id: "toll", name: "Toll", amountMinor: 4551, paidBy: "h", participants: people, overrides: {} },
+      { id: "fuel", name: "Minyak", amountMinor: 7266, payers: [{ id: "h", amountMinor: 7266 }], participants: people, overrides: {} },
+      { id: "toll", name: "Toll", amountMinor: 4551, payers: [{ id: "h", amountMinor: 4551 }], participants: people, overrides: {} },
     ],
   };
 

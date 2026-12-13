@@ -50,11 +50,20 @@ create table public.bill_items (
   service_bp integer check (service_bp between 1 and 10000),
   tax_bp integer check (tax_bp between 1 and 10000),
   lines jsonb check (lines is null or (jsonb_typeof(lines) = 'array' and jsonb_array_length(lines) between 1 and 60)),
-  paid_by text not null,
   browser_hash text,
   added_at timestamptz,
-  primary key (bill_id, id),
-  foreign key (bill_id, paid_by) references public.bill_people (bill_id, id) deferrable initially deferred
+  primary key (bill_id, id)
+);
+
+create table public.item_payers (
+  bill_id text not null,
+  item_id text not null,
+  person_id text not null,
+  position integer not null,
+  amount_minor bigint not null check (amount_minor between 1 and 10000000000),
+  primary key (bill_id, item_id, person_id),
+  foreign key (bill_id, item_id) references public.bill_items (bill_id, id) on delete cascade,
+  foreign key (bill_id, person_id) references public.bill_people (bill_id, id) deferrable initially deferred
 );
 
 create table public.item_shares (
@@ -144,6 +153,7 @@ create function public.save_bill(
   p_people jsonb,
   p_items jsonb,
   p_shares jsonb,
+  p_payers jsonb,
   p_events jsonb
 )
 returns integer
@@ -173,6 +183,13 @@ begin
       where x.item_id = s.item_id and x.person_id = s.person_id
     );
 
+  delete from public.item_payers s
+  where s.bill_id = p_id
+    and not exists (
+      select 1 from jsonb_to_recordset(p_payers) as x(item_id text, person_id text)
+      where x.item_id = s.item_id and x.person_id = s.person_id
+    );
+
   delete from public.bill_items i
   where i.bill_id = p_id
     and not exists (select 1 from jsonb_to_recordset(p_items) as x(id text) where x.id = i.id);
@@ -199,14 +216,13 @@ begin
       details_at = excluded.details_at;
 
   insert into public.bill_items (
-    bill_id, id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, paid_by, browser_hash,
-    added_at
+    bill_id, id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, browser_hash, added_at
   )
-  select p_id, x.id, x.position, x.name, x.amount_minor, x.subtotal_minor, x.service_bp, x.tax_bp, x.lines, x.paid_by,
+  select p_id, x.id, x.position, x.name, x.amount_minor, x.subtotal_minor, x.service_bp, x.tax_bp, x.lines,
          x.browser_hash, x.added_at
   from jsonb_to_recordset(p_items) as x(
     id text, position integer, name text, amount_minor bigint, subtotal_minor bigint, service_bp integer,
-    tax_bp integer, lines jsonb, paid_by text, browser_hash text, added_at timestamptz
+    tax_bp integer, lines jsonb, browser_hash text, added_at timestamptz
   )
   on conflict (bill_id, id) do update
   set position = excluded.position,
@@ -216,7 +232,6 @@ begin
       service_bp = excluded.service_bp,
       tax_bp = excluded.tax_bp,
       lines = excluded.lines,
-      paid_by = excluded.paid_by,
       browser_hash = excluded.browser_hash,
       added_at = excluded.added_at;
 
@@ -231,6 +246,23 @@ begin
       browser_hash = excluded.browser_hash,
       joined_at = excluded.joined_at;
 
+  insert into public.item_payers (bill_id, item_id, person_id, position, amount_minor)
+  select p_id, x.item_id, x.person_id, x.position, x.amount_minor
+  from jsonb_to_recordset(p_payers) as x(item_id text, person_id text, position integer, amount_minor bigint)
+  on conflict (bill_id, item_id, person_id) do update
+  set position = excluded.position,
+      amount_minor = excluded.amount_minor;
+
+  if exists (
+    select 1 from public.bill_items i
+    where i.bill_id = p_id
+      and i.amount_minor is distinct from (
+        select sum(x.amount_minor) from public.item_payers x where x.bill_id = p_id and x.item_id = i.id
+      )
+  ) then
+    raise exception 'payers do not add up to the bill' using errcode = '23514';
+  end if;
+
   perform public.log_events(p_id, p_events);
 
   set constraints all immediate;
@@ -244,6 +276,7 @@ create function public.create_bill(
   p_people jsonb,
   p_items jsonb,
   p_shares jsonb,
+  p_payers jsonb,
   p_events jsonb
 )
 returns void
@@ -260,7 +293,7 @@ begin
     p_bill->>'ip_hash',
     (p_bill->>'started_at')::timestamptz
   );
-  perform public.save_bill(p_id, 0, p_bill, p_people, p_items, p_shares, p_events);
+  perform public.save_bill(p_id, 0, p_bill, p_people, p_items, p_shares, p_payers, p_events);
 end;
 $$;
 
@@ -329,6 +362,7 @@ alter table public.bills enable row level security;
 alter table public.bill_people enable row level security;
 alter table public.bill_items enable row level security;
 alter table public.item_shares enable row level security;
+alter table public.item_payers enable row level security;
 alter table public.payments enable row level security;
 alter table public.payment_proofs enable row level security;
 alter table public.bill_events enable row level security;

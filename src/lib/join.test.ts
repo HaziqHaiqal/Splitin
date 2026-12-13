@@ -34,7 +34,7 @@ const electricity: Item = {
   id: "1",
   name: "Electricity",
   amountMinor: 20160,
-  paidBy: "a",
+  payers: [{ id: "a", amountMinor: 20160 }],
   participants: all,
   overrides: {},
 };
@@ -46,8 +46,8 @@ const house: BillDoc = {
   people,
   items: [
     electricity,
-    { id: "2", name: "Water", amountMinor: 18000, paidBy: "h", participants: all, overrides: {} },
-    { id: "3", name: "Wifi", amountMinor: 9220, paidBy: "h", participants: all, overrides: {} },
+    { id: "2", name: "Water", amountMinor: 18000, payers: [{ id: "h", amountMinor: 18000 }], participants: all, overrides: {} },
+    { id: "3", name: "Wifi", amountMinor: 9220, payers: [{ id: "h", amountMinor: 9220 }], participants: all, overrides: {} },
   ],
 };
 const aiman = { id: "m", name: "Aiman", color: 4, addedAt: join.at };
@@ -229,7 +229,7 @@ describe("mergeMemberChanges", () => {
     id: "s",
     name: "Snacks",
     amountMinor: 1000,
-    paidBy: "m",
+    payers: [{ id: "m", amountMinor: 1000 }],
     participants: ["m", "n"],
     overrides: {},
     addedAt: join.at,
@@ -313,12 +313,12 @@ describe("previewMyBills", () => {
     createdAt: "",
     people: [...people, { id: "z", name: "Aiman", color: 3 }],
     items: [
-      { id: "a", name: "A", amountMinor: 3000, paidBy: "h", participants: ["h"], overrides: {} },
+      { id: "a", name: "A", amountMinor: 3000, payers: [{ id: "h", amountMinor: 3000 }], participants: ["h"], overrides: {} },
       {
         id: "b",
         name: "B",
         amountMinor: 4000,
-        paidBy: "h",
+        payers: [{ id: "h", amountMinor: 4000 }],
         participants: ["h", "z"],
         overrides: {},
         joins: { z: { at: "" } },
@@ -360,7 +360,7 @@ describe("previewPayment", () => {
           id: "a",
           name: "A",
           amountMinor: 3000,
-          paidBy: people[0].id,
+          payers: [{ id: people[0].id, amountMinor: 3000 }],
           participants: [people[0].id, people[1].id],
           overrides: {},
         },

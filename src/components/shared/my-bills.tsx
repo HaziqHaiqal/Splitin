@@ -74,13 +74,18 @@ export function BillDetail({
     };
   }, [billId, item.id, scanned]);
 
-  const names = new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(
+  const list = new Intl.ListFormat(intlLocale(locale), { type: "conjunction" });
+  const names = list.format(
     item.participants.map((id) => (id === me ? t.page.you : (doc.people.find((p) => p.id === id)?.name ?? "?"))),
   );
-  const paid = fmt(item.paidBy === me ? t.page.youPaid : t.page.paidBy, {
-    name: doc.people.find((p) => p.id === item.paidBy)?.name ?? "?",
-    amount: money(item.amountMinor),
-  });
+  const paid = list.format(
+    item.payers.map((p) =>
+      fmt(p.id === me ? t.page.youPaid : t.page.paidBy, {
+        name: doc.people.find((person) => person.id === p.id)?.name ?? "?",
+        amount: money(p.amountMinor),
+      }),
+    ),
+  );
 
   const save = (e: FormEvent) => {
     e.preventDefault();

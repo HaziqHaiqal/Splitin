@@ -643,7 +643,7 @@ test.describe("adding your own name", () => {
   });
 
   test("whoever is on a name can add and change its bank details", async ({ browser }) => {
-    await seed({ ...trip, items: [{ ...dinner, paidBy: "n" }] });
+    await seed({ ...trip, items: [{ ...dinner, payers: [{ id: "n", amountMinor: dinner.amountMinor }] }] });
     const first = await newPhone(browser);
     const second = await newPhone(browser);
     const other = await newPhone(browser);
@@ -680,7 +680,7 @@ test.describe("adding your own name", () => {
     await seed({
       ...trip,
       people: [trip.people[0], { ...trip.people[1], bank: "Maybank", accountNo: "7012" }, trip.people[2]],
-      items: [{ ...dinner, paidBy: "n" }],
+      items: [{ ...dinner, payers: [{ id: "n", amountMinor: dinner.amountMinor }] }],
     });
     await openAs(page, "Najmi");
     await button(page, "Bank details Najmi").click();
@@ -1117,7 +1117,7 @@ test.describe("paying", () => {
   });
 
   test("a member cannot mark the owner's own payment", async ({ page }) => {
-    await seed({ ...trip, items: [{ ...hotel, paidBy: "a" }] });
+    await seed({ ...trip, items: [{ ...hotel, payers: [{ id: "a", amountMinor: hotel.amountMinor }] }] });
     await openAs(page, "Najmi");
     await expect(payLine(page, "NAJMI", "AFIQ")).toBeVisible();
     await expect(payLine(page, "HAZIQ", "AFIQ")).toHaveCount(0);

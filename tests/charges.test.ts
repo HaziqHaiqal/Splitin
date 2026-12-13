@@ -25,7 +25,7 @@ const dinner: Item = {
   id: "dinner",
   name: "Dinner",
   amountMinor: 11660,
-  paidBy: "h",
+  payers: [{ id: "h", amountMinor: 11660 }],
   participants: ["h", "n", "a"],
   overrides: { h: 4000 },
   charges: { subtotalMinor: 10000, serviceBp: 1000, taxBp: 600 },

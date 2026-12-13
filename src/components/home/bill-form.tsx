@@ -25,6 +25,7 @@ import { loadPhoto, savePhoto } from "@/lib/receipt-photos";
 import { lineSplit, linesMatch, SCAN_TYPES, type Scan, type ScanError, type ScanLine } from "@/lib/receipt-scan";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { cn, newId, parseNames } from "@/lib/utils";
+import { OtherPayers, otherPayersFrom, payersOf, type OtherPayer } from "./other-payers";
 import { ChoiceChip, PersonChips } from "./person-chips";
 import { Avatar } from "@/components/avatar";
 
@@ -93,7 +94,8 @@ export function BillForm({
   const [filled, setFilled] = useState(0);
   const photos = useRef<string[]>([]);
   const blobs = useRef(new Map<string, Blob>());
-  const [paidBy, setPaidBy] = useState(item?.paidBy ?? defaultPaidBy ?? "");
+  const [paidBy, setPaidBy] = useState(item?.payers[0]?.id ?? defaultPaidBy ?? "");
+  const [others, setOthers] = useState<OtherPayer[]>(() => otherPayersFrom(item?.payers));
   const [participants, setParticipants] = useState<string[]>(item?.participants ?? everyone);
   const [overrides, setOverrides] = useState<Record<string, number>>(item?.overrides ?? {});
   const [editing, setEditing] = useState<{ id: string; value: string; start: string } | null>(null);
@@ -176,12 +178,14 @@ export function BillForm({
 
   const problem = !name.trim() ? null : amountMinor <= 0 ? null : !split.ok ? split.error : null;
   const unpicked = scanned && lines ? lines.findIndex((line) => line.who.length === 0) : -1;
+  const paying = payersOf(paidBy, others, totalMinor);
   const canSave =
     Boolean(name.trim()) &&
     amountMinor > 0 &&
     totalMinor > 0 &&
     split.ok &&
     Boolean(paidBy) &&
+    paying.ok &&
     (scanned || ratesOk) &&
     unpicked < 0;
 
@@ -190,7 +194,7 @@ export function BillForm({
     amountMinor,
     totalMinor,
     charges,
-    paidBy,
+    paying.payers,
     included,
     cleanOverrides,
     split.ok,
@@ -204,7 +208,7 @@ export function BillForm({
             id: item?.id ?? "preview",
             name,
             amountMinor: totalMinor,
-            paidBy,
+            payers: paying.payers,
             participants: included,
             overrides: split.ok ? cleanOverrides : {},
             ...(charges && split.ok ? { charges } : {}),
@@ -463,7 +467,7 @@ export function BillForm({
       id: item?.id ?? newId(6),
       name: name.trim().slice(0, 60),
       amountMinor: totalMinor,
-      paidBy,
+      payers: paying.payers,
       participants: included,
       overrides: cleanOverrides,
       ...(charges ? { charges } : {}),
@@ -688,6 +692,13 @@ export function BillForm({
                   }}
                 />
               </PersonChips>
+              <OtherPayers
+                people={people}
+                main={paidBy}
+                others={others}
+                restMinor={paying.restMinor}
+                onChange={setOthers}
+              />
             </div>
 
             <div className="flex flex-col gap-1 rounded-xl border border-line px-3.5 py-3">
@@ -1137,6 +1148,13 @@ export function BillForm({
               >
                 <NewNameChip onAdd={addNames} />
               </PersonChips>
+              <OtherPayers
+                people={people}
+                main={paidBy}
+                others={others}
+                restMinor={paying.restMinor}
+                onChange={setOthers}
+              />
             </div>
 
             {expanded ? (

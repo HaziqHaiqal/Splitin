@@ -40,7 +40,7 @@ import {
 import { browserHash, ensureBrowserHash, hashToken, ipHash } from "@/lib/browser-key";
 import { getBill, linkExpired, readBill } from "@/lib/data/bill";
 import { billIsLive, PHOTO_BYTES, photoPath, photos, removePhotos } from "@/lib/data/photos";
-import { createdEvent, diffDocs, memberWho, ownerWho, personName, type EventBody, type Who } from "@/lib/history";
+import { createdEvent, diffDocs, memberWho, ownerWho, payerNames, personName, type EventBody, type Who } from "@/lib/history";
 import { broadcastChange } from "@/lib/realtime-server";
 import { SCAN_TYPES } from "@/lib/receipt-scan";
 import { db } from "@/lib/supabase/server";
@@ -377,12 +377,12 @@ export async function addMemberItem(
     if (!parsed.success || !added.success) return { ok: false, error: "invalid" };
     if (await tooManyChanges(id)) return { ok: false, error: "rate_limited" };
     const browser = await ensureBrowserHash();
-    const { name, amountMinor, paidBy, participants, overrides, charges, lines } = parsed.data;
+    const { name, amountMinor, payers, participants, overrides, charges, lines } = parsed.data;
     const item: Item = {
       id: randomId(8),
       name,
       amountMinor,
-      paidBy,
+      payers,
       participants,
       overrides,
       ...(charges ? { charges } : {}),
@@ -401,7 +401,7 @@ export async function addMemberItem(
         return null;
       }
       const people = new Set(doc.people.map((p) => p.id));
-      const known = people.has(item.paidBy) && item.participants.every((p) => people.has(p));
+      const known = item.payers.every((p) => people.has(p.id)) && item.participants.every((p) => people.has(p));
       const fits = splitItem(baseOf(item), item.participants, item.overrides).ok;
       if (!known || !fits || doc.items.length >= MAX_ITEMS || doc.people.length > MAX_PEOPLE) return null;
       rights.items = { ...rights.items, [item.id]: browser };
@@ -411,7 +411,7 @@ export async function addMemberItem(
         who: memberWho(doc, byId),
         events: [
           ...added.data.map((p): EventBody => ({ kind: "person_added", name: p.name })),
-          { kind: "item_added", name: item.name, amountMinor: item.amountMinor, payer: personName(doc, item.paidBy) },
+          { kind: "item_added", name: item.name, amountMinor: item.amountMinor, payer: payerNames(doc, item) },
         ],
       };
     });
@@ -474,13 +474,13 @@ export async function editMemberItem(
         refused = "duplicate";
         return null;
       }
-      const { name, amountMinor, paidBy, participants, overrides, charges, lines } = parsed.data;
+      const { name, amountMinor, payers, participants, overrides, charges, lines } = parsed.data;
       const joins = Object.fromEntries(Object.entries(old.joins ?? {}).filter(([p]) => participants.includes(p)));
       const item: Item = {
         id: old.id,
         name,
         amountMinor,
-        paidBy,
+        payers,
         participants,
         overrides,
         ...(charges ? { charges } : {}),
@@ -489,7 +489,7 @@ export async function editMemberItem(
         ...(Object.keys(joins).length > 0 ? { joins } : {}),
       };
       const people = new Set(doc.people.map((p) => p.id));
-      const known = people.has(item.paidBy) && item.participants.every((p) => people.has(p));
+      const known = item.payers.every((p) => people.has(p.id)) && item.participants.every((p) => people.has(p));
       const fits = splitItem(baseOf(item), item.participants, item.overrides).ok;
       if (!known || !fits || doc.people.length > MAX_PEOPLE) return null;
       const next = withItem(doc, item);
