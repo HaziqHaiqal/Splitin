@@ -250,19 +250,12 @@ export async function openPeople(page: Page) {
   return form;
 }
 
-export async function openBills(page: Page) {
-  await openMenu(page);
-  const list = page.getByRole("button", { name: /^Your bills/ });
-  if (await list.isVisible()) await list.click();
-}
-
-export const billRow = (page: Page, item: string) =>
-  page.locator("[data-row]").filter({ has: page.getByRole("button", { name: new RegExp(`^${item}`) }) });
-export const joinButton = (page: Page, item: string) => billRow(page, item).getByRole("button", { name: /^Join/ });
+export const billLine = (page: Page, item: string) =>
+  page.getByRole("button", { name: new RegExp(`^${item.toUpperCase()}`) });
+export const joinButton = (page: Page) => page.getByRole("button", { name: /^Join( · |$)/ });
 
 export async function openBillDetail(page: Page, item: string) {
-  await openBills(page);
-  await page.getByRole("button", { name: new RegExp(`^${item}`) }).click();
+  await billLine(page, item).click();
 }
 
 export async function startAdding(page: Page, name: string, digits: string, me?: string) {
@@ -285,9 +278,9 @@ export async function addMe(page: Page, name: string) {
 
 export async function joinAs(page: Page, name: string, item = "Hotel") {
   await addMe(page, name);
-  await openBills(page);
-  await joinButton(page, item).click();
-  await expect(joinButton(page, item)).toHaveCount(0);
+  await openBillDetail(page, item);
+  await joinButton(page).click();
+  await expect(joinButton(page)).toHaveCount(0);
 }
 
 export const payLine = (page: Page, from: string, to: string) =>

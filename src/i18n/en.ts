@@ -284,7 +284,7 @@ export const en = {
     shareDesc: "Picture and live link",
     myName: "Edit name",
     ownerLinkCopied: "Owner link copied. Open it on another phone to manage this bill. Keep it private.",
-    yourBills: "Your bills",
+    tapBillHint: "Tap a bill to join it or see your part.",
     yourShare: "Your share {amount}",
     paidBy: "{name} paid {amount}",
     youPaid: "You paid {amount}",
@@ -304,7 +304,6 @@ export const en = {
     equalAgain: "{name} is split equally again",
     onlyOne: "You're the only one in {name}. Edit or delete it instead.",
     cantLeave: "{name} put you in this bill, so only {name} can take you out.",
-    pickName: "Pick your name at the top to join bills.",
     lockedBills: "{name} locked this bill, so bills can't change.",
     nameTitle: "Your name",
     nameSaved: "Your name is now {name}",
@@ -497,8 +496,8 @@ export const en = {
       },
       {
         title: "Step 9: Others join the bills they're in",
-        desc: "Missed out? They open Your bills and tap Join on each bill they're in. Their share is worked out at once.",
-        hint: "Try it: tap Join and watch your share.",
+        desc: "Missed out? They tap each bill they're in on the receipt, then Join. Their share is worked out at once.",
+        hint: "Try it: tap a bill, then Join, and watch your share.",
       },
       {
         title: "Step 10: See every change",

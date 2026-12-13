@@ -184,13 +184,19 @@ for (const {
 
     const join = guide.getByRole("button", { name: /^(Join|Sertai|加入|இணை) ·/ });
     const leave = guide.getByRole("button", { name: /^(Leave|Keluar dari|退出) |இலிருந்து விலகு$/ });
-    await expect(guide.getByText("RM 40.32")).toHaveCount(2);
-    await join.first().dispatchEvent("click");
+    const line = (amount: string) => guide.getByRole("button", { name: new RegExp(`${amount}$`) });
+    await expect(guide.getByText("RM 40.32")).toHaveCount(1);
+    await join.dispatchEvent("click");
     await expect(guide.getByText("RM 76.32")).toBeVisible();
-    await join.first().dispatchEvent("click");
+    await line("92\\.20").click();
+    await join.dispatchEvent("click");
     await expect(guide.getByText("RM 94.76")).toBeVisible();
-    for (let i = 0; i < 3; i++) await leave.first().dispatchEvent("click");
+    await leave.dispatchEvent("click");
+    for (const amount of ["180\\.00", "201\\.60"]) {
+      await line(amount).click();
+      await leave.dispatchEvent("click");
+    }
     await expect(guide.getByText("RM 0.00")).toBeVisible();
-    await expect(join).toHaveCount(3);
+    await expect(join).toHaveCount(1);
   });
 }

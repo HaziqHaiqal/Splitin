@@ -762,59 +762,68 @@ function AddDemo() {
 }
 
 function JoinDemo() {
-  const { t, money } = useI18n();
+  const { t, money, plain } = useI18n();
   const [picked, setPicked] = useState([true, false, false]);
+  const [open, setOpen] = useState<number | null>(1);
   const bills: [string, number, number][] = [
     [t.help.demoBills[0], 20160, 4032],
     [t.help.demoBills[1], 18000, 3600],
     [t.help.demoBills[2], 9220, 1844],
   ];
   const total = bills.reduce((sum, [, , share], i) => sum + (picked[i] ? share : 0), 0);
-  const toggle = (i: number) => setPicked(picked.map((on, j) => (j === i ? !on : on)));
   const [before, after = ""] = t.page.yourShare.split("{amount}");
+  const shown = open === null ? null : bills[open];
   return (
-    <div className={cn(mini, "flex w-full max-w-[290px] flex-col px-3 pt-2.5 pb-1.5")}>
-      <div className="flex items-baseline justify-between gap-2 pb-1 text-[12px] font-semibold text-muted">
-        <span className="font-extrabold text-ink">{t.page.yourBills}</span>
-        <span>
-          {before}
-          <b className="text-[13px] text-ink tabular">{money(total)}</b>
-          {after}
-        </span>
-      </div>
-      {bills.map(([name, amount, share], i) => (
-        <div key={name} className="flex items-center gap-2.5 border-t border-line py-1.5">
+    <div className="flex w-full max-w-[290px] flex-col gap-2">
+      <Paper>
+        {bills.map(([name, amount, share], i) => (
+          <button
+            key={name}
+            type="button"
+            onClick={() => setOpen(open === i ? null : i)}
+            className={cn(
+              "-mx-1 flex w-[calc(100%+8px)] justify-between gap-2 rounded px-1 py-0.5 text-left",
+              open === i && "bg-[#ebeae6]",
+            )}
+          >
+            <span className="min-w-0">
+              <span className="block truncate">{name.toUpperCase()}</span>
+              {picked[i] ? (
+                <span className="block" style={{ color: "#2f7552" }}>
+                  {t.page.partLabel.toUpperCase()} {plain(share)}
+                </span>
+              ) : null}
+            </span>
+            <span>{plain(amount)}</span>
+          </button>
+        ))}
+      </Paper>
+      {shown && open !== null ? (
+        <div className={cn(mini, "flex items-center gap-2.5 px-3 py-2")}>
           <span className="min-w-0 flex-1">
-            <b className="block truncate text-[12.5px] font-bold text-ink">{name}</b>
+            <b className="block truncate text-[12.5px] font-bold text-ink">{shown[0]}</b>
             <small className="block text-[11px] font-semibold text-muted">
-              {fmt(t.page.paidBy, { name: NAMES[0], amount: money(amount) })}
+              {fmt(t.page.paidBy, { name: NAMES[0], amount: money(shown[1]) })}
             </small>
           </span>
-          {picked[i] ? (
-            <button
-              type="button"
-              aria-label={fmt(t.page.leave, { name })}
-              onClick={() => toggle(i)}
-              className={cn(press, "shrink-0 text-right")}
-            >
-              <b className="block text-[12.5px] font-bold text-ink tabular">{money(share)}</b>
-              <small className="block text-[10.5px] font-semibold text-muted">{t.page.partLabel}</small>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => toggle(i)}
-              className={cn(
-                press,
-                "h-7 shrink-0 rounded-full bg-green-soft px-2.5 text-[11.5px] font-extrabold text-green-soft-ink tabular",
-                i === 1 && "animate-nudge",
-              )}
-            >
-              {fmt(t.page.joinFor, { amount: money(share) })}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setPicked(picked.map((on, j) => (j === open ? !on : on)))}
+            className={cn(
+              press,
+              "h-7 shrink-0 rounded-full px-2.5 text-[11.5px] font-extrabold tabular",
+              picked[open] ? "bg-chip text-ink" : "animate-nudge bg-green text-white",
+            )}
+          >
+            {picked[open] ? fmt(t.page.leave, { name: shown[0] }) : fmt(t.page.joinFor, { amount: money(shown[2]) })}
+          </button>
         </div>
-      ))}
+      ) : null}
+      <div className="text-center text-[12px] font-semibold text-muted">
+        {before}
+        <b className="text-[13px] text-ink tabular">{money(total)}</b>
+        {after}
+      </div>
     </div>
   );
 }

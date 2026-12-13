@@ -145,6 +145,7 @@ export type ReceiptProps = {
   onLine?: (line: PlanLine) => void;
   canTap?: (line: PlanLine) => boolean;
   hint?: string;
+  itemHint?: string;
   onHint?: () => void;
   variant?: "draft" | "full";
   people?: { key: number; fresh?: boolean } | null;
@@ -168,6 +169,7 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
     onLine,
     canTap,
     hint,
+    itemHint,
     onHint,
     variant = "full",
     people,
@@ -338,6 +340,11 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
               <span>{r.by}</span>
               <span style={{ textAlign: "right" }}>{r.total}</span>
             </span>
+            {itemHint ? (
+              <span className="block pb-1 font-sans text-[11.5px] font-semibold" style={{ color: MUTED }}>
+                {itemHint}
+              </span>
+            ) : null}
             {rows.map(({ item, detail }) =>
               preview?.id === item.id
                 ? billLine(preview, previewDetail, "ghost")

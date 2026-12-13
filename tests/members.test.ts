@@ -20,8 +20,8 @@ import {
   notMe,
   openAs,
   openBill,
+  billLine,
   openBillDetail,
-  openBills,
   openFresh,
   openHistory,
   openMenu,
@@ -190,7 +190,6 @@ test.describe("who are you", () => {
     expect(await page.evaluate((id) => localStorage.getItem(`splitin:me:${id}`), BILL)).toBeNull();
     await openMenu(page);
     await expect(menuCard(page).getByRole("button", { name: "Add bill" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^Your bills/ })).toHaveCount(0);
     await page.keyboard.press("Escape");
 
     await button(page, "Who are you?").click();
@@ -214,8 +213,7 @@ test.describe("who are you", () => {
     for (const label of ["Add bill", "History", "Calculation"])
       await expect(card.getByRole("button", { name: label, exact: true })).toBeVisible();
     await expect(button(page, "Close menu")).toBeVisible();
-    await card.getByRole("button", { name: "Your bills", exact: true }).click();
-    await expect(panel(page).getByText("Your share RM 100.00")).toBeVisible();
+    await expect(card.getByRole("button", { name: /^Your bills/ })).toHaveCount(0);
   });
 
   test("the receipt has no Join or Delete words on bills", async ({ page }) => {
@@ -240,7 +238,7 @@ test.describe("who are you", () => {
     const card = menuCard(page);
     await expect(card.getByText("Add what you paid")).toBeVisible();
     await card.getByRole("button", { name: "Back" }).click();
-    await expect(card.getByRole("button", { name: /^Your bills/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: "History", exact: true })).toBeVisible();
     await expect(card.getByText("Add what you paid")).toHaveCount(0);
   });
 
@@ -257,7 +255,7 @@ test.describe("who are you", () => {
     await expect(card.getByText("Haziq gets RM 200.00: Najmi 100.00 + Afiq 100.00.")).toBeVisible();
     await expect(card.getByText("2 payments in total.")).toBeVisible();
     await card.getByRole("button", { name: "Done" }).click();
-    await expect(card.getByRole("button", { name: /^Your bills/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: "History", exact: true })).toBeVisible();
   });
 
   test("with no bills yet the menu still adds, after asking the name", async ({ page }) => {
@@ -924,15 +922,18 @@ test.describe("joining bills", () => {
     await joinAs(page, "Aiman", item);
   };
   const me = async () => (await serverDoc()).people.find((p) => p.name === "Aiman")!.id;
-  const row = (page: Page, item: string) => menuCard(page).getByRole("button", { name: new RegExp(`^${item}`) });
+  const row = billLine
   const amountBox = (page: Page, item: string) => page.getByRole("textbox", { name: `Your amount for ${item}` });
 
   test("each Join button shows what you would pay", async ({ page }) => {
     await openBill(page);
     await addMe(page, "Aiman");
-    await openBills(page);
-    await expect(joinButton(page, "Hotel")).toHaveText("Join · RM 75.00");
-    await expect(joinButton(page, "Dinner")).toHaveText("Join · RM 22.50");
+    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
+    await openBillDetail(page, "Hotel");
+    await expect(joinButton(page)).toHaveText("Join · RM 75.00");
+    await page.keyboard.press("Escape");
+    await openBillDetail(page, "Dinner");
+    await expect(joinButton(page)).toHaveText("Join · RM 22.50");
     expect((await serverItem("hotel"))?.participants).toHaveLength(3);
   });
 
@@ -944,13 +945,13 @@ test.describe("joining bills", () => {
     expect((await serverItem("hotel"))?.overrides).toEqual({});
     expect((await serverItem("dinner"))?.participants.includes(id)).toBe(false);
     expect(await eventKinds()).toContain("bill_joined");
-    await expect(menuCard(page).getByText("Your share RM 75.00")).toBeVisible();
+    await expect(page.getByText("Tap a bill to join it or see your part.")).toHaveCount(0);
     await expect(text(page, "75.00 EACH")).toBeAttached();
 
     await button(page, "Undo").click();
     await settled(async () => (await serverItem("hotel"))?.participants.includes(id), false);
     expect((await serverItem("hotel"))?.joins).toBeUndefined();
-    await expect(joinButton(page, "Hotel")).toBeVisible();
+    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
   });
 
   test("your part can be written, and set back to equal", async ({ page }) => {
@@ -992,7 +993,7 @@ test.describe("joining bills", () => {
     await settled(async () => (await serverItem("hotel"))?.participants.includes(id), true);
     await row(page, "Hotel").click();
     await amountBox(page, "Hotel").press("Enter");
-    await expect(menuCard(page).getByText("Your bills", { exact: true })).toBeVisible();
+    await expect(amountBox(page, "Hotel")).toHaveCount(0);
     expect((await serverItem("hotel"))?.overrides).toEqual({});
     expect(await eventKinds()).not.toContain("share_changed");
   });
@@ -1007,17 +1008,15 @@ test.describe("joining bills", () => {
     await expect(text(page, "You left Hotel")).toBeVisible();
     await settled(async () => (await serverItem("hotel"))?.participants.includes(id), false);
     expect(await eventKinds()).toContain("bill_left");
-    await expect(joinButton(page, "Hotel")).toBeVisible();
+    await expect(page.getByText("Tap a bill to join it or see your part.")).toBeVisible();
   });
 
   test("a bill someone else put you in can't be left or changed here", async ({ page }) => {
     await openAs(page, "Najmi");
-    await openBills(page);
-    await expect(row(page, "Hotel")).toContainText("RM 100.00your part");
-    await expect(joinButton(page, "Hotel")).toHaveCount(0);
-
     await row(page, "Hotel").click();
     const card = menuCard(page);
+    await expect(card.getByText("RM 100.00")).toBeVisible();
+    await expect(joinButton(page)).toHaveCount(0);
     await expect(card.getByText("Haziq paid RM 300.00, split between Haziq, you and Afiq.")).toBeVisible();
     await expect(card.getByText("Haziq put you in this bill, so only Haziq can take you out.")).toBeVisible();
     await expect(amountBox(page, "Hotel")).toHaveCount(0);
@@ -1033,11 +1032,11 @@ test.describe("joining bills", () => {
     });
     await openBill(page);
     await addMe(page, "Aiman");
-    await openBills(page);
-    await expect(joinButton(page, "Hotel")).toHaveText("Join");
-    await joinButton(page, "Hotel").click();
+    await openBillDetail(page, "Hotel");
+    await expect(joinButton(page)).toHaveText("Join");
+    await joinButton(page).click();
     await expect(text(page, "Every amount is set. Ask Haziq.")).toBeVisible();
-    await expect(joinButton(page, "Hotel")).toBeVisible();
+    expect((await serverItem("hotel"))?.participants).toEqual(["h", "n"]);
   });
 
   test("someone who already paid too much gets paid back", async ({ page }) => {
