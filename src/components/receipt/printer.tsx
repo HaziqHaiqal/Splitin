@@ -71,6 +71,7 @@ export function PrinterPage({
   paper,
   below,
   phoneTop,
+  phoneInstead,
   phoneBelow,
   panel,
   onPanelClose,
@@ -86,6 +87,7 @@ export function PrinterPage({
   paper: ReactNode;
   below?: ReactNode;
   phoneTop?: ReactNode;
+  phoneInstead?: ReactNode;
   phoneBelow?: ReactNode;
   phoneCenter?: boolean;
   panel?: ReactNode;
@@ -201,8 +203,8 @@ export function PrinterPage({
           )}
         >
           {phoneTop}
-          <Printer>{paper}</Printer>
-          {phoneBelow}
+          {phoneInstead ?? <Printer>{paper}</Printer>}
+          {phoneInstead ? null : phoneBelow}
         </main>
       )}
       {phoneCenter ? null : <div aria-hidden style={{ height: pinnedHeight + (fab && !panel ? 76 : 24) }} />}

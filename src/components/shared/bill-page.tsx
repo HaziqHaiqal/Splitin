@@ -33,7 +33,7 @@ import {
 import { NameChip, NotListedChip, PickOrType } from "@/components/name-chip";
 import { PayQr } from "@/components/pay-qr";
 import { PrinterPage } from "@/components/receipt/printer";
-import { Receipt, type Mine, type ReceiptWord } from "@/components/receipt/receipt";
+import { Receipt, type ReceiptWord } from "@/components/receipt/receipt";
 import { Sheet } from "@/components/sheet";
 import { useToast } from "@/components/toast";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
@@ -65,10 +65,10 @@ import { getAsked, getMe, setAsked, setMe, setOwnerToken, useMe } from "@/lib/st
 import { cn, newId } from "@/lib/utils";
 import { movePhoto, sharePhoto } from "@/lib/receipt-photos";
 import { BankForm } from "./bank-form";
-import { IconTile, MenuFab, MenuPills, MenuRow, Rise, type Tile } from "./bill-menu";
+import { IconTile, MenuFab, MenuItem, MenuPills, MenuRow, Rise, type Tile } from "./bill-menu";
 import { Greeting } from "./greeting";
 import { HistoryList, useChangesSinceVisit } from "./history";
-import { BillDetail, NameBody, type BillRules } from "./my-bills";
+import { BillDetail, BillRows, NameBody, type BillRules } from "./my-bills";
 import { NameForm } from "./name-form";
 import { PanelBack, PanelHead } from "./panel-form";
 import { PayForm } from "./pay-form";
@@ -122,6 +122,8 @@ export function BillPage({
   const [shown, setShown] = useOptimistic(bill.doc);
   const [view, setView] = useState<View | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
+  const [tab, setTab] = useState<"receipt" | "bills">("receipt");
+  const [hover, setHover] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewItem | null>(null);
   const [payPreview, setPayPreview] = useState<Parameters<typeof previewPayment>[0] | null>(null);
   const [freshId, setFreshId] = useState<string | null>(null);
@@ -745,12 +747,6 @@ export function BillPage({
     onClick: makeOwnerLink,
   });
 
-  const mineOf = (item: Item): Mine | null => {
-    if (rules.canEdit(item)) return { kind: "edit" };
-    if (!me) return null;
-    if (item.participants.includes(me)) return { kind: "part", amount: sharesIn(doc, item)[me] ?? 0 };
-    return rules.dim(item) ? null : { kind: "join", amount: joinShare(item, me) };
-  };
 
   const canTap = (line: PlanLine) => {
     if (owner) return true;
@@ -1339,6 +1335,36 @@ export function BillPage({
   const sharedBy = ownerPerson?.name ?? "";
   const created = date(bill.createdAt, { day: "numeric", month: "short" });
 
+  const billsList = (
+    <div className="rounded-2xl bg-card p-2 shadow-[0_1px_2px_rgba(28,31,29,0.08)]">
+      <BillRows doc={doc} me={me} rules={rules} onOpen={tapItem} onToggle={toggleBill} onHover={setHover} />
+      <div className={doc.items.length ? "mt-1 border-t border-line pt-1" : undefined}>
+        <MenuItem icon={<PlusIcon size={18} />} label={t.home.nextBill} onClick={() => addBill()} />
+      </div>
+    </div>
+  );
+
+  const billTabs =
+    doc.items.length > 0 ? (
+      <div role="tablist" className="mx-auto flex rounded-full bg-chip p-1">
+        {(["receipt", "bills"] as const).map((k) => (
+          <button
+            key={k}
+            type="button"
+            role="tab"
+            aria-selected={tab === k}
+            onClick={() => setTab(k)}
+            className={cn(
+              "h-8 min-w-[96px] rounded-full px-4 text-[13.5px] font-bold transition-colors",
+              tab === k ? "bg-card text-ink shadow-[0_1px_2px_rgba(28,31,29,0.12)]" : "text-muted",
+            )}
+          >
+            {k === "receipt" ? t.page.receiptTab : t.page.billsTab}
+          </button>
+        ))}
+      </div>
+    ) : null;
+
   const side = view ? (
     body(true)
   ) : askInPanel ? (
@@ -1370,6 +1396,10 @@ export function BillPage({
               <IconTile key={tile.key} tile={tile} ring="var(--bg)" />
             ))}
           </div>,
+          <section key="bills" className="flex flex-col gap-1.5">
+            <span className="text-[13px] font-semibold text-muted">{t.page.billsTab}</span>
+            {billsList}
+          </section>,
         ]}
       </Rise>
     </div>
@@ -1386,6 +1416,7 @@ export function BillPage({
               {progress}
               {lockNote}
               {tellCard}
+              {billTabs}
             </>
           )
         }
@@ -1423,6 +1454,7 @@ export function BillPage({
             </>
           )
         }
+        phoneInstead={tab === "bills" && !previewing ? billsList : undefined}
         follow={previewing && view?.kind !== "edit" ? JSON.stringify(previewing) : undefined}
         paper={
           <Receipt
@@ -1433,9 +1465,8 @@ export function BillPage({
             sharedBy={sharedBy}
             preview={addPreview}
             freshItemId={freshId}
-            highlight={desktop ? openId : null}
+            highlight={desktop ? (hover ?? openId) : null}
             hint={quietPaper ? undefined : lineHint()}
-            mine={quietPaper ? undefined : mineOf}
             onItem={quietPaper ? undefined : tapItem}
             onHint={!named ? () => showAsk({ kind: "who", then: () => undefined }) : undefined}
             onLine={quietPaper ? undefined : tapLine}
