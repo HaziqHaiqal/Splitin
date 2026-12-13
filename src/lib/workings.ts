@@ -1,4 +1,4 @@
-import { itemShares, summarize, type BillDoc, type Item, type Payment, type PlanLine } from "./bill";
+import { billShares, summarize, type BillDoc, type Item, type Payment, type PlanLine } from "./bill";
 
 export type Debt = { from: string; to: string; amount: number };
 
@@ -40,9 +40,10 @@ const list = (owed: Map<string, number>): Debt[] =>
 export function workings(doc: BillDoc, payments: readonly Payment[] = []): Workings {
   const owed = new Map<string, number>();
   const steps: ItemStep[] = [];
+  const all = billShares(doc);
 
   for (const item of doc.items) {
-    const shares = itemShares(item);
+    const shares = all.get(item.id) ?? {};
     const payer = item.paidBy;
     const changes: Change[] = [];
     for (const [id, owes] of Object.entries(shares)) {

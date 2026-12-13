@@ -92,9 +92,19 @@ export function splitItem(
 
 export const baseOf = (item: Pick<Item, "amountMinor" | "charges">) => item.charges?.subtotalMinor ?? item.amountMinor;
 
-export function taxShares(item: Pick<Item, "amountMinor" | "charges">, shares: Allocation): Allocation {
+const inOrder = (ids: readonly string[], order?: readonly string[]) =>
+  order ? [...ids].sort((a, b) => order.indexOf(a) - order.indexOf(b)) : ids;
+
+export function taxShares(
+  item: Pick<Item, "amountMinor" | "charges">,
+  shares: Allocation,
+  order?: readonly string[],
+): Allocation {
   const { charges } = item;
-  const taxed = Object.keys(shares).filter((id) => shares[id] > 0);
+  const taxed = inOrder(
+    Object.keys(shares).filter((id) => shares[id] > 0),
+    order,
+  );
   if (!charges?.taxBp || baseOf(item) === item.amountMinor || taxed.length === 0) return {};
   const rated = addCharges(charges.subtotalMinor, charges);
   return rated.total > 0 ? splitEqual(Math.round((rated.tax * item.amountMinor) / rated.total), taxed) : {};
@@ -104,14 +114,18 @@ export function withCharges(
   item: Pick<Item, "amountMinor" | "charges">,
   shares: Allocation,
   overrides: Readonly<Record<string, number>>,
+  order?: readonly string[],
 ): Allocation {
   if (baseOf(item) === item.amountMinor || !Object.values(shares).some((v) => v > 0)) return shares;
-  const each = taxShares(item, shares);
+  const each = taxShares(item, shares, order);
   const tax = Object.values(each).reduce((sum, v) => sum + v, 0);
   const scaled = splitByWeights(item.amountMinor - tax, shares);
   const total: Allocation = {};
   for (const id of Object.keys(shares)) total[id] = scaled[id] + (each[id] ?? 0);
-  const free = Object.keys(shares).filter((id) => overrides[id] === undefined);
+  const free = inOrder(
+    Object.keys(shares).filter((id) => overrides[id] === undefined),
+    order,
+  );
   if (free.length < 2) return total;
   return {
     ...total,
@@ -122,12 +136,37 @@ export function withCharges(
   };
 }
 
-export function baseShares(item: Item): Allocation {
-  const result = splitItem(baseOf(item), item.participants, item.overrides);
+export function baseShares(item: Item, order?: readonly string[]): Allocation {
+  const result = splitItem(baseOf(item), inOrder(item.participants, order), item.overrides);
   return result.ok ? result.shares : {};
 }
 
-export const itemShares = (item: Item): Allocation => withCharges(item, baseShares(item), item.overrides);
+export const itemShares = (item: Item, order?: readonly string[]): Allocation =>
+  withCharges(item, baseShares(item, order), item.overrides, order);
+
+export function billShares(doc: BillDoc): Map<string, Allocation> {
+  const spare: Record<string, number> = {};
+  const out = new Map<string, Allocation>();
+  for (const item of doc.items) {
+    const order = [...item.participants].sort(
+      (a, b) => (spare[a] ?? 0) - (spare[b] ?? 0) || item.participants.indexOf(a) - item.participants.indexOf(b),
+    );
+    const shares = itemShares(item, order);
+    const free = item.participants.filter((id) => item.overrides[id] === undefined && id in shares);
+    const high = Math.max(...free.map((id) => shares[id]));
+    if (free.length > 1 && high - Math.min(...free.map((id) => shares[id])) === 1)
+      for (const id of free) if (shares[id] === high) spare[id] = (spare[id] ?? 0) + 1;
+    out.set(item.id, shares);
+  }
+  return out;
+}
+
+export function sharesIn(doc: BillDoc, item: Item): Allocation {
+  const items = doc.items.some((i) => i.id === item.id)
+    ? doc.items.map((i) => (i.id === item.id ? item : i))
+    : [...doc.items, item];
+  return billShares({ ...doc, items }).get(item.id) ?? {};
+}
 
 export function ownerOf(doc: BillDoc): Person | undefined {
   return doc.ownerId === undefined ? doc.people[0] : doc.people.find((p) => p.id === doc.ownerId);
@@ -431,10 +470,11 @@ export function summarize(doc: BillDoc, payments: readonly Payment[] = []): Bill
   const paid: Allocation = Object.fromEntries(ids.map((id) => [id, 0]));
   let total = 0;
 
+  const all = billShares(doc);
   for (const item of doc.items) {
     total += item.amountMinor;
     paid[item.paidBy] = (paid[item.paidBy] ?? 0) + item.amountMinor;
-    for (const [id, amount] of Object.entries(itemShares(item))) share[id] = (share[id] ?? 0) + amount;
+    for (const [id, amount] of Object.entries(all.get(item.id) ?? {})) share[id] = (share[id] ?? 0) + amount;
   }
 
   const people = ids.map((id) => ({ id, share: share[id], paid: paid[id], net: paid[id] - share[id] }));
@@ -443,10 +483,15 @@ export function summarize(doc: BillDoc, payments: readonly Payment[] = []): Bill
   const sameShare = shares.length > 0 && shares.every((s) => s === shares[0]) ? shares[0] : null;
 
   const balances: Allocation = Object.fromEntries(people.map((p) => [p.id, p.net]));
-  for (const p of payments) {
-    if (!(p.from in balances) || !(p.to in balances)) continue;
+  const counted = payments.filter((p) => p.from in balances && p.to in balances);
+  for (const p of counted) {
     balances[p.from] += p.amountMinor;
     balances[p.to] -= p.amountMinor;
+  }
+  for (const p of [...counted].reverse()) {
+    if (Math.abs(balances[p.from]) !== 1) continue;
+    balances[p.to] += balances[p.from];
+    balances[p.from] = 0;
   }
 
   return {

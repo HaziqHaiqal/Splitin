@@ -42,7 +42,7 @@ import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
 import {
   detailsOpenToName,
-  itemShares,
+  sharesIn,
   joinShare,
   latestMemberChange,
   leaveItem,
@@ -490,7 +490,7 @@ export function BillPage({
     const message =
       written === undefined
         ? fmt(t.page.equalAgain, { name: item.name })
-        : fmt(t.page.partSaved, { name: item.name, amount: money(itemShares(next)[me] ?? 0) });
+        : fmt(t.page.partSaved, { name: item.name, amount: money(sharesIn(doc, next)[me] ?? 0) });
     if (owner || !ownJoin(item)) return replaceItem(item, next, message);
     const none: MyBillChanges = { join: [], change: [], leave: [] };
     myBills({ ...none, change: [{ itemId: item.id, written }] }, message, {
@@ -752,7 +752,7 @@ export function BillPage({
   });
 
   const myItems = me ? doc.items.filter((i) => i.participants.includes(me)) : [];
-  const myShare = me ? myItems.reduce((sum, i) => sum + (itemShares(i)[me] ?? 0), 0) : 0;
+  const myShare = me ? myItems.reduce((sum, i) => sum + (sharesIn(doc, i)[me] ?? 0), 0) : 0;
   const [shareBefore, shareAfter = ""] = t.page.yourShare.split("{amount}");
 
   const canTap = (line: PlanLine) => {
@@ -1257,7 +1257,7 @@ export function BillPage({
 
   const detail = (item: Item, onBack?: () => void, onClose?: () => void) => (
     <BillDetail
-      key={`${item.id}:${me ? itemShares(item)[me] : ""}`}
+      key={`${item.id}:${me ? sharesIn(doc, item)[me] : ""}`}
       billId={bill.id}
       item={item}
       doc={doc}

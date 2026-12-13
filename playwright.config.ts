@@ -30,9 +30,9 @@ export default defineConfig({
     locale: "en-US",
   },
   webServer: {
-    command: "next build && next start -p 3457",
+    command: "next dev -p 3457",
     url: "http://localhost:3457/manifest.webmanifest",
-    timeout: 400_000,
+    timeout: 120_000,
     env: {
       NEXT_PUBLIC_SUPABASE_URL: local.API_URL,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: local.PUBLISHABLE_KEY,

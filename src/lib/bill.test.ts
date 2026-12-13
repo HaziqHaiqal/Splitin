@@ -443,3 +443,39 @@ describe("service charge and SST", () => {
     ]);
   });
 });
+
+describe("spare sen across the whole bill", () => {
+  const people = ["h", "a", "n", "i"];
+  const langkawi: BillDoc = {
+    title: "Langkawi trip",
+    currency: "MYR",
+    createdAt: "2026-12-11T00:00:00.000Z",
+    people: people.map((id, color) => ({ id, name: id, color })),
+    items: [
+      { id: "fuel", name: "Minyak", amountMinor: 7266, paidBy: "h", participants: people, overrides: {} },
+      { id: "toll", name: "Toll", amountMinor: 4551, paidBy: "h", participants: people, overrides: {} },
+    ],
+  };
+
+  it("never leaves anyone more than 1 sen apart", () => {
+    const owes = summarize(langkawi).remaining.map((l) => [l.from, l.amount]);
+    expect(owes).toEqual([
+      ["a", 2954],
+      ["n", 2954],
+      ["i", 2954],
+    ]);
+  });
+
+  it("treats 1 sen left after a marked payment as settled", () => {
+    const paid = (amountMinor: number) => [
+      { id: "p", from: "a", to: "h", amountMinor, byRole: "member" as const, createdAt: "" },
+    ];
+    for (const amount of [2953, 2955])
+      expect(summarize(langkawi, paid(amount)).remaining.map((l) => l.from)).toEqual(["n", "i"]);
+    expect(summarize(langkawi, paid(2952)).remaining.map((l) => [l.from, l.amount])).toEqual([
+      ["a", 2],
+      ["n", 2954],
+      ["i", 2954],
+    ]);
+  });
+});

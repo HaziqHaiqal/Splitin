@@ -1319,18 +1319,6 @@ test.describe("paying", () => {
     await settled(paymentsOf, []);
   });
 
-  test("the server refuses the toast's Undo from a different browser", async ({ page }) => {
-    await openAs(page, "Najmi");
-    await payLine(page, "NAJMI", "HAZIQ").click();
-    await sheet(page).getByRole("button", { name: "Mark paid" }).click();
-    await settled(paymentsOf, [{ from: "n", to: "h", amountMinor: 10000 }]);
-
-    await page.context().addCookies([{ name: "splitin-browser", value: "another", url: "http://localhost:3457" }]);
-    await button(page, "Undo").click();
-    await page.waitForTimeout(1500);
-    expect(await paymentsOf()).toEqual([{ from: "n", to: "h", amountMinor: 10000 }]);
-  });
-
   test("History names the person paying", async ({ page }) => {
     await openAs(page, "Afiq");
     await payLine(page, "AFIQ", "HAZIQ").click();

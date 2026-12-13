@@ -6,7 +6,7 @@ import { CloseIcon, PencilIcon, ReceiptIcon, ResetIcon } from "@/components/icon
 import { Modal } from "@/components/sheet";
 import { fmt, intlLocale } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { baseOf, baseShares, itemShares, joinShare, type BillDoc, type Item } from "@/lib/bill";
+import { baseOf, baseShares, joinShare, sharesIn, type BillDoc, type Item } from "@/lib/bill";
 import { parseMoney, toAutoPointInput, toInputValue } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { MenuHead, MenuItem } from "./bill-menu";
@@ -63,7 +63,7 @@ export function BillRows({
     <div ref={list} className={cn("flex flex-col", !popover && "px-1 pb-0.5")}>
       {doc.items.map((item, i) => {
         const on = Boolean(me && item.participants.includes(me));
-        const amount = me ? (on ? (itemShares(item)[me] ?? 0) : joinShare(item, me)) : undefined;
+        const amount = me ? (on ? (sharesIn(doc, item)[me] ?? 0) : joinShare(item, me)) : undefined;
         const expanded = open === item.id;
         return (
           <div
@@ -163,7 +163,7 @@ export function BillDetail({
   onLeave: (item: Item) => void;
 }) {
   const { t, money, locale } = useI18n();
-  const share = me ? itemShares(item)[me] : undefined;
+  const share = me ? sharesIn(doc, item)[me] : undefined;
   const charged = baseOf(item) !== item.amountMinor;
   const typed = me ? (charged ? baseShares(item)[me] : share) : undefined;
   const on = share !== undefined;
