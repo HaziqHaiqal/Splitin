@@ -284,7 +284,7 @@ export const zh: Dictionary = {
     shareDesc: "图片和实时链接",
     myName: "编辑名字",
     ownerLinkCopied: "已复制管理链接。在另一部手机打开它就能管理这张账单。请别外传。",
-    yourBills: "你的账单",
+    tapBillHint: "点一张账单即可加入或查看你的份额。",
     yourShare: "你的份额 {amount}",
     paidBy: "{name} 付了 {amount}",
     youPaid: "你付了 {amount}",
@@ -304,7 +304,6 @@ export const zh: Dictionary = {
     equalAgain: "{name} 已重新平分",
     onlyOne: "{name} 里只有你一个人。请改为编辑或删除它。",
     cantLeave: "是 {name} 把你加进这笔账单的，所以只有 {name} 能把你移除。",
-    pickName: "在顶部选择你的名字来加入账单。",
     lockedBills: "{name} 锁定了这张账单，所以账单不能更改。",
     nameTitle: "你的名字",
     nameSaved: "你的名字现在是 {name}",
@@ -496,8 +495,8 @@ export const zh: Dictionary = {
       },
       {
         title: "第 9 步：别人加入自己有份的账单",
-        desc: "漏掉了？他们打开你的账单，在自己参与的每张账单上点加入。份额会立即算好。",
-        hint: "试试看：点击加入，看看你的份额。",
+        desc: "漏掉了？他们在收据上点自己参与的每张账单，再点加入。份额会立即算好。",
+        hint: "试试看：点一张账单，再点加入，看看你的份额。",
       },
       {
         title: "第 10 步：看每一项更改",

@@ -286,7 +286,7 @@ export const ms: Dictionary = {
     shareDesc: "Gambar dan pautan langsung",
     myName: "Ubah nama",
     ownerLinkCopied: "Pautan pemilik disalin. Buka pada telefon lain untuk urus bil ini. Jangan kongsi.",
-    yourBills: "Bil anda",
+    tapBillHint: "Ketik bil untuk sertai atau lihat bahagian anda.",
     yourShare: "Bahagian anda {amount}",
     paidBy: "{name} bayar {amount}",
     youPaid: "Anda bayar {amount}",
@@ -306,7 +306,6 @@ export const ms: Dictionary = {
     equalAgain: "{name} dibahagi sama rata semula",
     onlyOne: "Hanya anda dalam {name}. Ubah atau padam bil itu.",
     cantLeave: "{name} masukkan anda dalam bil ini, jadi hanya {name} boleh keluarkan anda.",
-    pickName: "Pilih nama anda di atas untuk sertai bil.",
     lockedBills: "{name} kunci bil ini, jadi bil tidak boleh berubah.",
     nameTitle: "Nama anda",
     nameSaved: "Nama anda sekarang {name}",
@@ -499,8 +498,8 @@ export const ms: Dictionary = {
       },
       {
         title: "Langkah 9: Orang lain sertai bil mereka",
-        desc: "Tertinggal? Mereka buka Bil anda dan ketik Sertai pada setiap bil yang mereka ikut. Bahagian mereka dikira serta-merta.",
-        hint: "Cuba: ketik Sertai dan lihat bahagian anda.",
+        desc: "Tertinggal? Mereka ketik setiap bil yang mereka ikut pada resit, kemudian Sertai. Bahagian mereka dikira serta-merta.",
+        hint: "Cuba: ketik bil, kemudian Sertai, dan lihat bahagian anda.",
       },
       {
         title: "Langkah 10: Lihat semua perubahan",
