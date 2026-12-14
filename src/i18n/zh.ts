@@ -290,8 +290,7 @@ export const zh: Dictionary = {
     yourShare: "你的份额 {amount}",
     paidBy: "{name} 付了 {amount}",
     youPaid: "你付了 {amount}",
-    receiptTab: "收据",
-    billsTab: "账单",
+    yourBills: "你的账单",
     splitWith: "{paid}，由 {names} 分摊。",
     detailsSavedFor: "{name} 的银行资料已保存",
     you: "你",
@@ -499,7 +498,7 @@ export const zh: Dictionary = {
       },
       {
         title: "第 9 步：别人加入自己有份的账单",
-        desc: "漏掉了？他们打开账单，在自己参与的每张账单上点加入。份额会立即算好。",
+        desc: "漏掉了？他们打开你的账单，在自己参与的每张账单上点加入。份额会立即算好。",
         hint: "试试看：点击加入，看看你的份额。",
       },
       {

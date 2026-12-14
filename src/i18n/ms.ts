@@ -292,8 +292,7 @@ export const ms: Dictionary = {
     yourShare: "Bahagian anda {amount}",
     paidBy: "{name} bayar {amount}",
     youPaid: "Anda bayar {amount}",
-    receiptTab: "Resit",
-    billsTab: "Bil",
+    yourBills: "Bil anda",
     splitWith: "{paid}, dibahagi antara {names}.",
     detailsSavedFor: "Butiran bank {name} disimpan",
     you: "anda",
@@ -502,7 +501,7 @@ export const ms: Dictionary = {
       },
       {
         title: "Langkah 9: Orang lain sertai bil mereka",
-        desc: "Tertinggal? Mereka buka Bil dan ketik Sertai pada setiap bil yang mereka ikut. Bahagian mereka dikira serta-merta.",
+        desc: "Tertinggal? Mereka buka Bil anda dan ketik Sertai pada setiap bil yang mereka ikut. Bahagian mereka dikira serta-merta.",
         hint: "Cuba: ketik Sertai dan lihat bahagian anda.",
       },
       {

@@ -290,8 +290,7 @@ export const en = {
     yourShare: "Your share {amount}",
     paidBy: "{name} paid {amount}",
     youPaid: "You paid {amount}",
-    receiptTab: "Receipt",
-    billsTab: "Bills",
+    yourBills: "Your bills",
     splitWith: "{paid}, split between {names}.",
     detailsSavedFor: "{name}'s bank details are saved",
     you: "you",
@@ -500,7 +499,7 @@ export const en = {
       },
       {
         title: "Step 9: Others join the bills they're in",
-        desc: "Missed out? They open Bills and tap Join on each bill they're in. Their share is worked out at once.",
+        desc: "Missed out? They open Your bills and tap Join on each bill they're in. Their share is worked out at once.",
         hint: "Try it: tap Join and watch your share.",
       },
       {

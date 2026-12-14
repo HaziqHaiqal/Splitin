@@ -775,7 +775,7 @@ function JoinDemo() {
   return (
     <div className={cn(mini, "flex w-full max-w-[290px] flex-col px-3 pt-2.5 pb-1.5")}>
       <div className="flex items-baseline justify-between gap-2 pb-1 text-[12px] font-semibold text-muted">
-        <span className="font-extrabold text-ink">{t.page.billsTab}</span>
+        <span className="font-extrabold text-ink">{t.page.yourBills}</span>
         <span>
           {before}
           <b className="text-[13px] text-ink tabular">{money(total)}</b>

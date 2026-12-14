@@ -28,6 +28,7 @@ import {
   PencilIcon,
   PeopleIcon,
   PlusIcon,
+  ReceiptIcon,
   ResetIcon,
 } from "@/components/icons";
 import { NameChip, NotListedChip, PickOrType } from "@/components/name-chip";
@@ -98,7 +99,7 @@ type Ask =
   | { kind: "myName"; back?: boolean }
   | { kind: "owner"; back?: boolean };
 
-type Menu = "root" | "history" | `bill:${string}`;
+type Menu = "root" | "bills" | "history" | `bill:${string}`;
 
 type Done = { ok: true } | { ok: false; error: string };
 
@@ -122,7 +123,7 @@ export function BillPage({
   const [shown, setShown] = useOptimistic(bill.doc);
   const [view, setView] = useState<View | null>(null);
   const [menu, setMenu] = useState<Menu | null>(null);
-  const [tab, setTab] = useState<"receipt" | "bills">("receipt");
+  const [billBack, setBillBack] = useState(false);
   const [hover, setHover] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewItem | null>(null);
   const [payPreview, setPayPreview] = useState<Parameters<typeof previewPayment>[0] | null>(null);
@@ -475,7 +476,7 @@ export function BillPage({
     });
   };
 
-  const closeBill = () => setMenu((m) => (m?.startsWith("bill:") ? null : m));
+  const closeBill = () => setMenu((m) => (m?.startsWith("bill:") ? (billBack ? "bills" : null) : m));
 
   const setPart = (item: Item, written: number | undefined) => {
     if (!me || pending) return;
@@ -1286,13 +1287,18 @@ export function BillPage({
     setBackTo(null);
   };
 
-  const tapItem = (item: Item) => {
-    if (rules.canEdit(item)) return openView({ kind: "edit", itemId: item.id });
+  const tapItem = (item: Item, fromList = false) => {
+    if (rules.canEdit(item)) return openView({ kind: "edit", itemId: item.id }, fromList ? "bills" : undefined);
     withMe(() => {
       setAsking(false);
+      setBillBack(fromList && !desktop);
       setMenu(`bill:${item.id}`);
     });
   };
+  const myShare = me
+    ? doc.items.reduce((sum, i) => sum + (i.participants.includes(me) ? (sharesIn(doc, i)[me] ?? 0) : 0), 0)
+    : 0;
+  const shareLine = me ? fmt(t.page.yourShare, { amount: money(myShare) }) : undefined;
   const openId = menu?.startsWith("bill:") ? menu.slice(5) : null;
   const openItem = openId ? doc.items.find((i) => i.id === openId) : undefined;
   useEffect(() => {
@@ -1310,6 +1316,16 @@ export function BillPage({
         <PanelHead title={title} sub={sub} onClose={closeMenu} />
       </PanelBack.Provider>
     );
+    if (menu === "bills")
+      return (
+        <>
+          {head(t.page.yourBills, shareLine)}
+          <BillRows doc={doc} me={me} rules={rules} onOpen={(item) => tapItem(item, true)} onToggle={toggleBill} />
+          <div className="mt-1 border-t border-line pt-1">
+            <MenuItem icon={<PlusIcon size={18} />} label={t.home.nextBill} onClick={() => addBill("bills")} />
+          </div>
+        </>
+      );
     if (menu === "history")
       return (
         <>
@@ -1322,12 +1338,17 @@ export function BillPage({
         </>
       );
     if (menu?.startsWith("bill:")) {
-      return openItem ? detail(openItem) : null;
+      return openItem ? (
+        <PanelBack.Provider value={billBack ? () => setMenu("bills") : null}>{detail(openItem)}</PanelBack.Provider>
+      ) : null;
     }
     return null;
   };
 
   const menuTiles: Tile[] = [
+    ...(me || owner
+      ? [{ key: "bills", icon: <ReceiptIcon />, label: t.page.yourBills, onClick: () => setMenu("bills") }]
+      : []),
     { key: "people", icon: <PeopleIcon size={21} />, label: t.home.people, onClick: () => withMe(openMe) },
     ...tiles,
   ];
@@ -1343,27 +1364,6 @@ export function BillPage({
       </div>
     </div>
   );
-
-  const billTabs =
-    doc.items.length > 0 ? (
-      <div role="tablist" className="mx-auto flex rounded-full bg-chip p-1">
-        {(["receipt", "bills"] as const).map((k) => (
-          <button
-            key={k}
-            type="button"
-            role="tab"
-            aria-selected={tab === k}
-            onClick={() => setTab(k)}
-            className={cn(
-              "h-8 min-w-[96px] rounded-full px-4 text-[13.5px] font-bold transition-colors",
-              tab === k ? "bg-card text-ink shadow-[0_1px_2px_rgba(28,31,29,0.12)]" : "text-muted",
-            )}
-          >
-            {k === "receipt" ? t.page.receiptTab : t.page.billsTab}
-          </button>
-        ))}
-      </div>
-    ) : null;
 
   const side = view ? (
     body(true)
@@ -1397,7 +1397,10 @@ export function BillPage({
             ))}
           </div>,
           <section key="bills" className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-semibold text-muted">{t.page.billsTab}</span>
+            <span className="flex justify-between gap-2 text-[13px] font-semibold text-muted">
+              <span>{t.page.yourBills}</span>
+              {shareLine ? <span>{shareLine}</span> : null}
+            </span>
             {billsList}
           </section>,
         ]}
@@ -1416,7 +1419,6 @@ export function BillPage({
               {progress}
               {lockNote}
               {tellCard}
-              {billTabs}
             </>
           )
         }
@@ -1454,7 +1456,6 @@ export function BillPage({
             </>
           )
         }
-        phoneInstead={tab === "bills" && !previewing ? billsList : undefined}
         follow={previewing && view?.kind !== "edit" ? JSON.stringify(previewing) : undefined}
         paper={
           <Receipt
