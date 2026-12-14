@@ -154,7 +154,10 @@ export const en = {
     scannedOne: "Scanned · 1 item",
     paidBy: "{name} paid",
     tickPayers: "tick everyone who paid",
-    paysRest: "{name} covers the rest of the total.",
+    payAddsUp: "Adds up to {total}",
+    payLeft: "{amount} left of {total}",
+    payOver: "{amount} too much",
+    payNone: "Untick anyone who paid nothing.",
     paidPart: "Amount {name} paid",
     totalPaid: "Total paid",
     paidLess: "{amount} off at payment · everyone pays {percent}% less",
@@ -199,7 +202,8 @@ export const en = {
   share: {
     title: "Share receipt",
     linkTitle: "Live link and code",
-    linkDesc: "No amounts or picture yet, so you can add bills later. The link or code shows what everyone owes and lets them mark paid.",
+    linkDesc:
+      "No amounts or picture yet, so you can add bills later. The link or code shows what everyone owes and lets them mark paid.",
     previewTitle: "Receipt image + live link",
     previewDesc:
       "Everyone's share and who pays who in one picture. The link or code shows bank details and lets everyone mark what they've paid.",
@@ -471,7 +475,7 @@ export const en = {
       },
       {
         title: "Step 3: Paid by more than one person?",
-        desc: "Under Who paid?, tick everyone who paid and type what the others paid. The first person ticked covers the rest of the total.",
+        desc: "Under Who paid?, tick everyone who paid and type what each paid. When one box is left, it fills with the rest; the amounts must add up to the total.",
         hint: "Try it: tick Afiq and watch the amounts.",
       },
       {

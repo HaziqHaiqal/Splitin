@@ -748,6 +748,30 @@ test.describe("adding a bill", () => {
     await expect(form.locator("button[type=submit]")).toBeEnabled();
   });
 
+  test("two payers each get a box, and the one box left empty takes what's left", async ({ page }) => {
+    await openBill(page);
+    const form = await startAdding(page, "Ikan bakar", "11800", "Najmi");
+    await form.getByRole("button", { name: "Afiq", pressed: false }).first().click();
+    const najmi = form.getByLabel("Amount Najmi paid");
+    const afiq = form.getByLabel("Amount Afiq paid");
+    await expect(form.getByText("RM 118.00 left of RM 118.00")).toBeVisible();
+    await expect(form.locator("button[type=submit]")).toBeDisabled();
+
+    await najmi.pressSequentially("10000");
+    await expect(afiq).toHaveAttribute("placeholder", "18.00");
+    await expect(form.getByText("Adds up to RM 118.00 ✓")).toBeVisible();
+    await afiq.pressSequentially("2000");
+    await expect(form.getByText("RM 2.00 too much")).toBeVisible();
+    await expect(form.locator("button[type=submit]")).toBeDisabled();
+    await afiq.fill("");
+
+    await submit(form);
+    await settled(async () => (await serverDoc()).items.find((i) => i.name === "Ikan bakar")?.payers, [
+      { id: "n", amountMinor: 10000 },
+      { id: "a", amountMinor: 1800 },
+    ]);
+  });
+
   test("+ Add puts a new name on the bill, saved only with the bill", async ({ page }) => {
     await openBill(page);
     const form = await startAdding(page, "Snacks", "3000", "Najmi");
