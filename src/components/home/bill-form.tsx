@@ -25,7 +25,7 @@ import { loadPhoto, savePhoto } from "@/lib/receipt-photos";
 import { lineSplit, linesMatch, SCAN_TYPES, type Scan, type ScanError, type ScanLine } from "@/lib/receipt-scan";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { cn, newId, parseNames } from "@/lib/utils";
-import { PayerPicker, otherPayersFrom, payersOf, type OtherPayer } from "./other-payers";
+import { PayerPicker, payerEntriesFrom, payersOf, type PayerEntry } from "./other-payers";
 import { ChoiceChip } from "./person-chips";
 import { Avatar } from "@/components/avatar";
 
@@ -94,8 +94,10 @@ export function BillForm({
   const [filled, setFilled] = useState(0);
   const photos = useRef<string[]>([]);
   const blobs = useRef(new Map<string, Blob>());
-  const [paidBy, setPaidBy] = useState(item?.payers[0]?.id ?? defaultPaidBy ?? "");
-  const [others, setOthers] = useState<OtherPayer[]>(() => otherPayersFrom(item?.payers));
+  const [ticked, setTicked] = useState<PayerEntry[]>(() =>
+    item ? payerEntriesFrom(item.payers) : defaultPaidBy ? [{ id: defaultPaidBy, value: "" }] : [],
+  );
+  const paidBy = ticked.length > 0;
   const [participants, setParticipants] = useState<string[]>(item?.participants ?? everyone);
   const [overrides, setOverrides] = useState<Record<string, number>>(item?.overrides ?? {});
   const [editing, setEditing] = useState<{ id: string; value: string; start: string } | null>(null);
@@ -178,13 +180,12 @@ export function BillForm({
 
   const problem = !name.trim() ? null : amountMinor <= 0 ? null : !split.ok ? split.error : null;
   const unpicked = scanned && lines ? lines.findIndex((line) => line.who.length === 0) : -1;
-  const paying = payersOf(paidBy, others, totalMinor);
+  const paying = payersOf(ticked, people, totalMinor);
   const canSave =
     Boolean(name.trim()) &&
     amountMinor > 0 &&
     totalMinor > 0 &&
     split.ok &&
-    Boolean(paidBy) &&
     paying.ok &&
     (scanned || ratesOk) &&
     unpicked < 0;
@@ -340,7 +341,7 @@ export function BillForm({
     });
     setPaid(toInputValue(result.totalMinor, "MYR"));
     setOpen(0);
-    if (!payerPicked.current) setPaidBy("");
+    if (!payerPicked.current) setTicked([]);
     setFixing(null);
     setParticipants(everyone);
     setOverrides({});
@@ -490,7 +491,7 @@ export function BillForm({
     if (!isEdit) {
       setName("");
       setAmount("");
-      setPaidBy(defaultPaidBy ?? "");
+      setTicked(defaultPaidBy ? [{ id: defaultPaidBy, value: "" }] : []);
       setOverrides({});
       setParticipants(doc.people.map((p) => p.id));
       setNewPeople([]);
@@ -679,13 +680,11 @@ export function BillForm({
               </span>
               <PayerPicker
                 people={people}
-                main={paidBy}
-                others={others}
-                restMinor={paying.restMinor}
-                onChange={(next, rest) => {
+                ticked={ticked}
+                totalMinor={totalMinor}
+                onChange={(next) => {
                   payerPicked.current = true;
-                  setPaidBy(next);
-                  setOthers(rest);
+                  setTicked(next);
                 }}
               >
                 <NewNameChip
@@ -693,9 +692,7 @@ export function BillForm({
                     const [id] = addNames(text);
                     if (!id) return;
                     payerPicked.current = true;
-                    const [next, rest] = paidBy ? [paidBy, [...others, { id, value: "" }]] : [id, others];
-                    setPaidBy(next);
-                    setOthers(rest);
+                    setTicked([...ticked, { id, value: "" }]);
                   }}
                 />
               </PayerPicker>
@@ -1142,13 +1139,11 @@ export function BillForm({
               </span>
               <PayerPicker
                 people={people}
-                main={paidBy}
-                others={others}
-                restMinor={paying.restMinor}
-                onChange={(next, rest) => {
+                ticked={ticked}
+                totalMinor={totalMinor}
+                onChange={(next) => {
                   payerPicked.current = true;
-                  setPaidBy(next);
-                  setOthers(rest);
+                  setTicked(next);
                 }}
               >
                 <NewNameChip onAdd={addNames} />
@@ -1250,9 +1245,13 @@ export function BillForm({
                 {charges ? <div className="pt-1 text-[12px] text-muted">{t.bill.beforeCharges}</div> : null}
               </div>
             ) : (
-              <div className="text-[12.5px] text-muted">
-                {equalLine} ·{" "}
-                <button type="button" onClick={() => setShowSplit(true)} className="font-bold text-green-ink">
+              <div className="flex items-center justify-between gap-3 border-t border-line pt-3">
+                <span className="text-[14px] font-semibold text-ink">{equalLine}</span>
+                <button
+                  type="button"
+                  onClick={() => setShowSplit(true)}
+                  className="h-8 shrink-0 text-[13.5px] font-bold text-green-ink"
+                >
                   {t.bill.change}
                 </button>
               </div>

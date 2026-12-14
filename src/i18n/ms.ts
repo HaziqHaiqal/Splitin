@@ -156,7 +156,10 @@ export const ms: Dictionary = {
     scannedOne: "Diimbas · 1 item",
     paidBy: "{name} bayar",
     tickPayers: "tanda semua yang bayar",
-    paysRest: "{name} tanggung baki jumlah.",
+    payAddsUp: "Cukup {total}",
+    payLeft: "Baki {amount} daripada {total}",
+    payOver: "Terlebih {amount}",
+    payNone: "Buang tanda pada sesiapa yang tak bayar.",
     paidPart: "Jumlah dibayar {name}",
     totalPaid: "Jumlah dibayar",
     paidLess: "{amount} ditolak semasa bayar · semua bayar {percent}% kurang",
@@ -201,7 +204,8 @@ export const ms: Dictionary = {
   share: {
     title: "Kongsi resit",
     linkTitle: "Pautan dan kod",
-    linkDesc: "Belum ada jumlah atau gambar, jadi anda boleh tambah bil kemudian. Pautan atau kod menunjukkan hutang semua orang dan membolehkan mereka tanda bayaran.",
+    linkDesc:
+      "Belum ada jumlah atau gambar, jadi anda boleh tambah bil kemudian. Pautan atau kod menunjukkan hutang semua orang dan membolehkan mereka tanda bayaran.",
     previewTitle: "Gambar resit + pautan",
     previewDesc:
       "Bahagian semua orang dan siapa bayar siapa dalam satu gambar. Pautan atau kod menunjukkan butiran bank dan membolehkan semua orang tanda bayaran mereka.",
@@ -473,7 +477,7 @@ export const ms: Dictionary = {
       },
       {
         title: "Langkah 3: Dibayar lebih dari seorang?",
-        desc: "Di bawah Siapa bayar?, tanda semua yang bayar dan taip jumlah yang orang lain bayar. Orang pertama yang ditanda tanggung baki jumlah.",
+        desc: "Di bawah Siapa bayar?, tanda semua yang bayar dan taip jumlah setiap orang. Bila tinggal satu kotak, ia diisi dengan baki; jumlahnya mesti sama dengan jumlah bil.",
         hint: "Cuba: tanda Afiq dan lihat jumlahnya.",
       },
       {

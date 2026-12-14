@@ -393,17 +393,24 @@ function PayersDemo() {
             </button>
           ))}
         </div>
-        {both
-          ? [
-              ["Najmi", total - afiq],
-              ["Afiq", afiq],
-            ].map(([name, amount]) => (
+        {both ? (
+          <>
+            {[
+              ["Najmi", total - afiq, "text-ink"],
+              ["Afiq", afiq, "text-faint"],
+            ].map(([name, amount, tone]) => (
               <div key={name} className="flex items-center justify-between text-[12px] font-bold">
                 <span>{name}</span>
-                <span className="rounded-md bg-chip px-2 py-0.5 tabular">{money(Number(amount))}</span>
+                <span className={cn("rounded-md border border-border bg-card px-2 py-0.5 tabular", tone)}>
+                  {money(Number(amount))}
+                </span>
               </div>
-            ))
-          : null}
+            ))}
+            <span className="text-[11.5px] font-semibold text-green-ink">
+              {fmt(t.bill.payAddsUp, { total: money(total) })} ✓
+            </span>
+          </>
+        ) : null}
       </div>
       <Paper>
         <div className="flex justify-between gap-2">

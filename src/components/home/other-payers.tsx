@@ -5,52 +5,63 @@ import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
 import type { Payer, Person } from "@/lib/bill";
 import { parseMoney, toAutoPointInput, toInputValue } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { ChoiceChip } from "./person-chips";
 
-export type OtherPayer = { id: string; value: string };
+export type PayerEntry = { id: string; value: string };
 
-export const otherPayersFrom = (payers: readonly Payer[] = []): OtherPayer[] =>
-  payers.slice(1).map((p) => ({ id: p.id, value: toInputValue(p.amountMinor, "MYR") }));
+export const payerEntriesFrom = (payers: readonly Payer[] = []): PayerEntry[] =>
+  payers.map((p) => ({ id: p.id, value: payers.length > 1 ? toInputValue(p.amountMinor, "MYR") : "" }));
 
-export function payersOf(main: string, others: readonly OtherPayer[], totalMinor: number) {
-  const rest = others
-    .filter((o) => o.id !== main)
-    .map((o) => ({ id: o.id, amountMinor: parseMoney(o.value, "MYR") ?? 0 }));
-  const restMinor = totalMinor - rest.reduce((sum, p) => sum + p.amountMinor, 0);
-  const payers: Payer[] = main ? [{ id: main, amountMinor: restMinor }, ...rest] : [];
-  const ok = rest.every((p) => p.amountMinor > 0) && (rest.length === 0 || restMinor > 0);
-  return { payers, ok, restMinor };
+export function payersOf(ticked: readonly PayerEntry[], people: readonly Person[], totalMinor: number) {
+  const place = (id: string) => people.findIndex((p) => p.id === id);
+  const list = [...ticked].sort((a, b) => place(a.id) - place(b.id));
+  if (list.length < 2) {
+    const payers: Payer[] = list.map((p) => ({ id: p.id, amountMinor: totalMinor }));
+    return { payers, ok: list.length === 1, leftMinor: 0, fillId: null };
+  }
+  const typed = list.map((p) => (p.value.trim() ? (parseMoney(p.value, "MYR") ?? 0) : null));
+  const empty = list.filter((_, i) => typed[i] === null);
+  const typedLeft = totalMinor - typed.reduce<number>((sum, v) => sum + (v ?? 0), 0);
+  const fillId = empty.length === 1 && typedLeft > 0 ? empty[0].id : null;
+  const payers: Payer[] = list.map((p, i) => ({
+    id: p.id,
+    amountMinor: p.id === fillId ? typedLeft : (typed[i] ?? 0),
+  }));
+  const leftMinor = totalMinor - payers.reduce((sum, p) => sum + p.amountMinor, 0);
+  const ok = leftMinor === 0 && payers.every((p) => p.amountMinor > 0);
+  return { payers, ok, leftMinor, fillId };
 }
 
-export function tickPayer(main: string, others: readonly OtherPayer[], id: string): [string, OtherPayer[]] {
-  if (!main) return [id, others.filter((o) => o.id !== id)];
-  if (id === main) {
-    const [next, ...rest] = others;
-    return [next?.id ?? "", rest];
-  }
-  if (others.some((o) => o.id === id)) return [main, others.filter((o) => o.id !== id)];
-  return [main, [...others, { id, value: "" }]];
+export function tickPayer(ticked: readonly PayerEntry[], id: string): PayerEntry[] {
+  return ticked.some((p) => p.id === id) ? ticked.filter((p) => p.id !== id) : [...ticked, { id, value: "" }];
 }
 
 export function PayerPicker({
   people,
-  main,
-  others,
-  restMinor,
+  ticked,
+  totalMinor,
   onChange,
   children,
 }: {
   people: readonly Person[];
-  main: string;
-  others: readonly OtherPayer[];
-  restMinor: number;
-  onChange: (main: string, others: OtherPayer[]) => void;
+  ticked: readonly PayerEntry[];
+  totalMinor: number;
+  onChange: (ticked: PayerEntry[]) => void;
   children?: ReactNode;
 }) {
-  const { t, money } = useI18n();
+  const { t, money, plain } = useI18n();
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "?";
-  const ticked = new Set([main, ...others.map((o) => o.id)]);
-  const box = "flex h-10 w-[120px] shrink-0 items-center justify-between gap-1 rounded-lg px-2.5";
+  const { payers, ok, leftMinor, fillId } = payersOf(ticked, people, totalMinor);
+  const valueOf = (id: string) => ticked.find((p) => p.id === id)?.value ?? "";
+  const newest = ticked.at(-1)?.id;
+  const status = ok
+    ? { text: `${fmt(t.bill.payAddsUp, { total: money(totalMinor) })} ✓`, tone: "font-semibold text-green-ink" }
+    : leftMinor > 0
+      ? { text: fmt(t.bill.payLeft, { amount: money(leftMinor), total: money(totalMinor) }), tone: "text-muted" }
+      : leftMinor < 0
+        ? { text: fmt(t.bill.payOver, { amount: money(-leftMinor) }), tone: "font-semibold text-owe" }
+        : { text: t.bill.payNone, tone: "font-semibold text-owe" };
 
   return (
     <>
@@ -59,48 +70,37 @@ export function PayerPicker({
           <ChoiceChip
             key={p.id}
             person={p}
-            on={ticked.has(p.id)}
-            onClick={() => onChange(...tickPayer(main, others, p.id))}
+            on={ticked.some((x) => x.id === p.id)}
+            onClick={() => onChange(tickPayer(ticked, p.id))}
           />
         ))}
         {children}
       </div>
-      {main && others.length > 0 ? (
+      {payers.length > 1 ? (
         <div className="flex flex-col gap-1.5 pt-1">
-          <div className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{nameOf(main)}</span>
-            <span aria-label={fmt(t.bill.paidPart, { name: nameOf(main) })} className={`${box} bg-chip`}>
-              <span className="text-[13px] font-bold text-muted">RM</span>
-              <span className={restMinor > 0 ? "text-[16px] font-extrabold tabular" : "text-[16px] font-extrabold text-owe tabular"}>
-                {money(restMinor).replace(/^RM\s*/, "")}
-              </span>
-            </span>
-          </div>
-          {others.map((o) => (
-            <div key={o.id} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{nameOf(o.id)}</span>
-              <span className={`${box} border border-border bg-card focus-within:border-green`}>
+          {payers.map(({ id, amountMinor }) => (
+            <div key={id} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-[14px] font-bold">{nameOf(id)}</span>
+              <span className="flex h-10 w-[120px] shrink-0 items-center justify-between gap-1 rounded-lg border border-border bg-card px-2.5 focus-within:border-green">
                 <span className="text-[13px] font-bold text-muted">RM</span>
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={o.value}
-                  autoFocus={!o.value}
-                  aria-label={fmt(t.bill.paidPart, { name: nameOf(o.id) })}
+                  value={valueOf(id)}
+                  placeholder={id === fillId ? plain(amountMinor) : "0.00"}
+                  autoFocus={id === newest && !valueOf(id)}
+                  aria-label={fmt(t.bill.paidPart, { name: nameOf(id) })}
                   onChange={(e) =>
                     onChange(
-                      main,
-                      others.map((x) => (x.id === o.id ? { ...x, value: toAutoPointInput(e.target.value, "MYR") } : x)),
+                      ticked.map((x) => (x.id === id ? { ...x, value: toAutoPointInput(e.target.value, "MYR") } : x)),
                     )
                   }
-                  className="w-full min-w-0 bg-transparent text-right text-[16px] font-extrabold text-ink tabular outline-none"
+                  className="w-full min-w-0 bg-transparent text-right text-[16px] font-extrabold text-ink tabular outline-none placeholder:text-faint"
                 />
               </span>
             </div>
           ))}
-          <span className={restMinor > 0 ? "text-[12.5px] text-muted" : "text-[12.5px] font-semibold text-owe"}>
-            {restMinor > 0 ? fmt(t.bill.paysRest, { name: nameOf(main) }) : t.join.tooMuch}
-          </span>
+          <span className={cn("text-[12.5px]", status.tone)}>{status.text}</span>
         </div>
       ) : null}
     </>
