@@ -66,10 +66,10 @@ import { getAsked, getMe, setAsked, setMe, setOwnerToken, useMe } from "@/lib/st
 import { cn, newId } from "@/lib/utils";
 import { movePhoto, sharePhoto } from "@/lib/receipt-photos";
 import { BankForm } from "./bank-form";
-import { IconTile, MenuFab, MenuItem, MenuPills, MenuRow, Rise, type Tile } from "./bill-menu";
+import { IconTile, MenuFab, MenuPills, MenuRow, Rise, type Tile } from "./bill-menu";
 import { Greeting } from "./greeting";
 import { HistoryList, useChangesSinceVisit } from "./history";
-import { BillDetail, BillRows, NameBody, type BillRules } from "./my-bills";
+import { AddBillRow, BillDetail, BillRows, NameBody, type BillRules } from "./my-bills";
 import { NameForm } from "./name-form";
 import { PanelBack, PanelHead } from "./panel-form";
 import { PayForm } from "./pay-form";
@@ -718,14 +718,13 @@ export function BillPage({
       key: "people",
       icon: <PencilIcon size={21} />,
       label: t.page.names,
-      sub: `${doc.title} · ${doc.people.map((p) => p.name).join(", ")}`,
+      sub: doc.title,
       onClick: openPeople,
     },
     {
       key: "lock",
       icon: <LockIcon />,
       label: t.page.openToAll,
-      sub: t.page.lockSub,
       checked: !locked,
       onClick: toggleLock,
     },
@@ -735,7 +734,6 @@ export function BillPage({
       key: "link",
       icon: <LinkIcon size={21} />,
       label: t.page.copyOwnerLink,
-      sub: t.page.copyOwnerSub,
       next: false,
       onClick: () => void copy(ownerLink(ownerToken), t.page.ownerLinkCopied),
     });
@@ -981,6 +979,7 @@ export function BillPage({
       case "me":
         return (
           <>
+            <PeopleStrip people={doc.people} me={me} />
             {meRows.length ? <Rows tiles={meRows} /> : null}
             {owner ? (
               <>
@@ -1320,9 +1319,10 @@ export function BillPage({
       return (
         <>
           {head(t.page.yourBills, shareLine)}
-          <BillRows doc={doc} me={me} rules={rules} onOpen={(item) => tapItem(item, true)} onToggle={toggleBill} />
-          <div className="mt-1 border-t border-line pt-1">
-            <MenuItem icon={<PlusIcon size={18} />} label={t.home.nextBill} onClick={() => addBill("bills")} />
+          <div className="-mx-2.5 flex flex-col">
+            <BillRows doc={doc} me={me} rules={rules} onOpen={(item) => tapItem(item, true)} onToggle={toggleBill} />
+            {doc.items.length ? <i aria-hidden className="mx-2.5 my-1 h-px bg-line" /> : null}
+            <AddBillRow onClick={() => addBill("bills")} />
           </div>
         </>
       );
@@ -1357,11 +1357,8 @@ export function BillPage({
   const created = date(bill.createdAt, { day: "numeric", month: "short" });
 
   const billsList = (
-    <div className="rounded-2xl bg-card p-2 shadow-[0_1px_2px_rgba(28,31,29,0.08)]">
+    <div className="flex flex-col rounded-2xl bg-card p-1.5 shadow-[0_1px_2px_rgba(28,31,29,0.08)]">
       <BillRows doc={doc} me={me} rules={rules} onOpen={tapItem} onToggle={toggleBill} onHover={setHover} />
-      <div className={doc.items.length ? "mt-1 border-t border-line pt-1" : undefined}>
-        <MenuItem icon={<PlusIcon size={18} />} label={t.home.nextBill} onClick={() => addBill()} />
-      </div>
     </div>
   );
 
@@ -1480,6 +1477,26 @@ export function BillPage({
       </Sheet>
       {share.sheet}
     </>
+  );
+}
+
+function PeopleStrip({ people, me }: { people: Person[]; me: string | null }) {
+  return (
+    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-1">
+      {people.map((p) => (
+        <span key={p.id} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5">
+          <Avatar
+            name={p.name}
+            color={p.color}
+            size={44}
+            className={cn(p.id === me && "ring-2 ring-green ring-offset-2 ring-offset-card")}
+          />
+          <span className={cn("w-full truncate text-center text-[12px] font-semibold", p.id === me ? "text-ink" : "text-muted")}>
+            {p.name}
+          </span>
+        </span>
+      ))}
+    </div>
   );
 }
 

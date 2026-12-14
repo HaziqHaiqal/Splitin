@@ -288,6 +288,7 @@ test("Print it points to what's missing: what it's for, then who paid", async ({
   await print.click();
   await paidBy(form, "Najmi");
   await paidBy(form, "Afiq");
+  await paidBy(form, "Najmi");
   await expect(payer(form, "Afiq")).toHaveAttribute("aria-pressed", "true");
   await expect(payer(form, "Najmi")).toHaveAttribute("aria-pressed", "false");
   await expect(print).toHaveText("Pick who had 3 more");

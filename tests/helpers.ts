@@ -96,7 +96,10 @@ export async function createBill(id: string, doc: BillDoc) {
 
 export async function seed(doc: BillDoc = trip, rest: { payments?: Row[]; bill_events?: Row[] } = {}, id = BILL) {
   await wipe();
-  await createBill(id, doc);
+  const items = doc.items.map((i) =>
+    i.payers.length === 1 ? { ...i, payers: [{ id: i.payers[0].id, amountMinor: i.amountMinor }] } : i,
+  );
+  await createBill(id, { ...doc, items });
   if (rest.payments) await must(database.from("payments").insert(rest.payments));
   if (rest.bill_events) await must(database.from("bill_events").insert(rest.bill_events));
 }
