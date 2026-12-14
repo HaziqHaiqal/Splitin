@@ -167,18 +167,20 @@ function Visual({ step, onJump }: { step: number; onJump: (step: number) => void
     case 2:
       return <BillsDemo />;
     case 3:
-      return <SplitDemo />;
+      return <PayersDemo />;
     case 4:
-      return <ReceiptDemo />;
+      return <SplitDemo />;
     case 5:
-      return <ShareDemo />;
+      return <ReceiptDemo />;
     case 6:
-      return <PayDemo />;
+      return <ShareDemo />;
     case 7:
-      return <QrDemo />;
+      return <PayDemo />;
     case 8:
-      return <AddDemo />;
+      return <QrDemo />;
     case 9:
+      return <AddDemo />;
+    case 10:
       return <JoinDemo />;
     default:
       return <HistoryDemo />;
@@ -190,7 +192,7 @@ function Welcome({ onJump }: { onJump: (step: number) => void }) {
   const stops: [string, number][] = [
     [t.home.people, 1],
     [t.home.bills, 2],
-    [t.receipt.title, 4],
+    [t.receipt.title, 5],
   ];
   return (
     <div className="flex flex-col items-center gap-3">
@@ -354,6 +356,69 @@ function BillsDemo() {
 const SPLIT_TOTAL = 12000;
 const SPLIT_FIXED = 5000;
 const SPLIT_SST = addCharges(SPLIT_TOTAL, { taxBp: 600 });
+
+function PayersDemo() {
+  const { t, money, plain } = useI18n();
+  const [both, setBoth] = useState(false);
+  const total = 11800;
+  const afiq = both ? 1800 : 0;
+  const chips: [string, boolean, () => void][] = [
+    ["Haziq", false, () => undefined],
+    ["Najmi", true, () => undefined],
+    ["Afiq", both, () => setBoth(!both)],
+  ];
+  return (
+    <div className="flex w-full max-w-[290px] flex-col gap-2">
+      <div className={cn(mini, "flex flex-col gap-2 px-3 py-2.5")}>
+        <div className="flex items-center justify-between text-[12.5px] font-bold text-ink">
+          <span>{t.help.demoBills[0]}</span>
+          <span className="tabular">{money(total)}</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map(([name, on, tap], i) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={on}
+              onClick={tap}
+              className={cn(
+                press,
+                "h-7 rounded-full border px-2.5 text-[11.5px] font-bold",
+                on ? "border-green bg-green text-white" : "border-border bg-card text-ink",
+                i === 2 && !both && "animate-nudge",
+              )}
+            >
+              {on ? "✓ " : ""}
+              {name}
+            </button>
+          ))}
+        </div>
+        {both
+          ? [
+              ["Najmi", total - afiq],
+              ["Afiq", afiq],
+            ].map(([name, amount]) => (
+              <div key={name} className="flex items-center justify-between text-[12px] font-bold">
+                <span>{name}</span>
+                <span className="rounded-md bg-chip px-2 py-0.5 tabular">{money(Number(amount))}</span>
+              </div>
+            ))
+          : null}
+      </div>
+      <Paper>
+        <div className="flex justify-between gap-2">
+          <span className="truncate">{t.help.demoBills[0].toUpperCase()}</span>
+          <span>NAJMI {plain(total - afiq)}</span>
+        </div>
+        {both ? (
+          <div className="flex justify-end">
+            <span>AFIQ {plain(afiq)}</span>
+          </div>
+        ) : null}
+      </Paper>
+    </div>
+  );
+}
 
 function SplitDemo() {
   const { t, money, plain } = useI18n();

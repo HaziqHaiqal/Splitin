@@ -7,7 +7,7 @@ const languages = [
     settings: "Settings",
     help: "How to use Splitin",
     next: "Next",
-    step: "Step 9",
+    step: "Step 10",
     swap: "Swap the QR",
     warning: "This QR says AMIR BIN ZULKIFLI, not Haziq.",
     add: "+ Add",
@@ -24,7 +24,7 @@ const languages = [
     settings: "Tetapan",
     help: "Cara menggunakan Splitin",
     next: "Seterusnya",
-    step: "Langkah 9",
+    step: "Langkah 10",
     swap: "Tukar QR",
     warning: "QR ini tertulis AMIR BIN ZULKIFLI, bukan Haziq.",
     add: "+ Tambah",
@@ -41,7 +41,7 @@ const languages = [
     settings: "设置",
     help: "如何使用 Splitin",
     next: "下一步",
-    step: "第 9 步",
+    step: "第 10 步",
     swap: "换一个 QR",
     warning: "这个 QR 显示的是 AMIR BIN ZULKIFLI，不是 Haziq。",
     add: "+ 添加",
@@ -58,7 +58,7 @@ const languages = [
     settings: "அமைப்புகள்",
     help: "Splitin-ஐப் பயன்படுத்துவது எப்படி",
     next: "அடுத்து",
-    step: "படி 9",
+    step: "படி 10",
     swap: "QR-ஐ மாற்று",
     warning: "இந்த QR-இல் AMIR BIN ZULKIFLI என்று உள்ளது, Haziq அல்ல.",
     add: "+ சேர்",
@@ -109,7 +109,7 @@ for (const {
     await page.getByRole("button", { name: settings }).click();
     await page.getByRole("button", { name: help }).click();
     const guide = sheet(page);
-    for (let i = 0; i < 6; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    for (let i = 0; i < 7; i++) await guide.getByRole("button", { name: next, exact: true }).click();
     await expect(guide.getByRole("button", { name: looking })).toBeVisible();
     await guide.getByRole("button", { name: "Afiq" }).click();
     await guide.getByRole("button", { name: hi }).click();
@@ -126,7 +126,7 @@ for (const {
     await page.getByRole("button", { name: settings }).click();
     await page.getByRole("button", { name: help }).click();
     const guide = sheet(page);
-    for (let i = 0; i < 6; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    for (let i = 0; i < 7; i++) await guide.getByRole("button", { name: next, exact: true }).click();
     await guide.getByRole("button", { name: "Najmi" }).click();
     await expect(guide.getByRole("img", { name: proof })).toHaveCount(0);
     await guide.getByRole("button", { name: /^NAJMI/ }).dispatchEvent("click");
@@ -151,7 +151,7 @@ for (const {
     await page.getByRole("button", { name: settings }).click();
     await page.getByRole("button", { name: help }).click();
     const guide = sheet(page);
-    for (let i = 0; i < 3; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    for (let i = 0; i < 4; i++) await guide.getByRole("button", { name: next, exact: true }).click();
     await expect(guide.getByText("RM 120.00")).toBeVisible();
     await guide.getByRole("checkbox", { name: "SST 6%" }).click();
     await expect(guide.getByText("RM 127.20")).toBeVisible();
@@ -164,7 +164,7 @@ for (const {
     await page.getByRole("button", { name: settings }).click();
     await page.getByRole("button", { name: help }).click();
     const guide = sheet(page);
-    for (let i = 0; i < 7; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    for (let i = 0; i < 8; i++) await guide.getByRole("button", { name: next, exact: true }).click();
     await guide.getByRole("button", { name: swap }).dispatchEvent("click");
     await expect(guide.getByText(warning)).toBeVisible();
     await expect(guide.getByRole("button", { name: next, exact: true })).toBeInViewport();
@@ -176,8 +176,8 @@ for (const {
     await page.getByRole("button", { name: settings }).click();
     await page.getByRole("button", { name: help }).click();
     const guide = sheet(page);
-    await expect(guide.locator("[data-step]")).toHaveCount(11);
-    for (let i = 0; i < 9; i++) await guide.getByRole("button", { name: next, exact: true }).click();
+    await expect(guide.locator("[data-step]")).toHaveCount(12);
+    for (let i = 0; i < 10; i++) await guide.getByRole("button", { name: next, exact: true }).click();
     await expect(
       guide.getByRole("heading", { name: new RegExp(step) }).or(guide.getByText(step).first()),
     ).toBeVisible();
