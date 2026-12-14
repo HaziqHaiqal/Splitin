@@ -7,7 +7,7 @@ import {
   openAs,
   openBill,
   openBillDetail,
-  billLine,
+  openBills,
   ownerStorage,
   panel,
   seed,
@@ -75,10 +75,10 @@ test("each person pays what they had plus their part of the charges", async ({ p
 test("your part is typed before charges and shown with them", async ({ page }) => {
   await seed({ ...trip, items: [hotel, { ...dinner, participants: ["h", "a"], overrides: {} }] });
   await openAs(page, "Najmi");
-  await openBillDetail(page, "Dinner");
-  await joinButton(page).click();
+  await openBills(page);
+  await joinButton(page, "Dinner").click();
   await settled(async () => (await serverItem("dinner"))?.participants, ["h", "a", "n"]);
-  await billLine(page, "Dinner").click();
+  await page.getByRole("button", { name: /^Dinner/ }).click();
   const box = page.getByRole("textbox", { name: /Dinner/ });
   await expect(box).toHaveValue("33.33");
   await box.fill("");

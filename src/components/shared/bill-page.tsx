@@ -1468,7 +1468,6 @@ export function BillPage({
             freshItemId={freshId}
             highlight={desktop ? (hover ?? openId) : null}
             hint={quietPaper ? undefined : lineHint()}
-            onItem={quietPaper ? undefined : tapItem}
             onHint={!named ? () => showAsk({ kind: "who", then: () => undefined }) : undefined}
             onLine={quietPaper ? undefined : tapLine}
             canTap={canTap}

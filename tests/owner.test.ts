@@ -17,6 +17,7 @@ import {
   openAs,
   openBill,
   openBillDetail,
+  openBills,
   openFresh,
   openHistory,
   openMenu,
@@ -270,7 +271,7 @@ test.describe("owner screen", () => {
       await expect(card.getByRole("button", { name: label, exact: true })).toBeVisible();
     for (const label of ["Bank", "Rename", "Lock", "Owner link", "Edit name"])
       await expect(card.getByRole("button", { name: label, exact: true })).toHaveCount(0);
-    await expect(card.getByRole("button", { name: /^Your bills/ })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /^Your bills/ })).toBeVisible();
     await owner.keyboard.press("Escape");
 
     const tools = await openMine(owner);
@@ -749,8 +750,8 @@ test.describe("History", () => {
     await name.getByRole("button", { name: "Add", exact: true }).click();
     await settled(async () => (await serverDoc()).people.length, 4);
 
-    await openBillDetail(page, "Hotel");
-    await joinButton(page).click();
+    await openBills(page);
+    await joinButton(page, "Hotel").click();
     await settled(async () => (await serverItem("hotel"))?.participants.length, 4);
     await page.keyboard.press("Escape");
 
