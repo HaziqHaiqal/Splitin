@@ -200,6 +200,8 @@ export const ms: Dictionary = {
   },
   share: {
     title: "Kongsi resit",
+    linkTitle: "Pautan dan kod",
+    linkDesc: "Belum ada jumlah atau gambar, jadi anda boleh tambah bil kemudian. Pautan atau kod menunjukkan hutang semua orang dan membolehkan mereka tanda bayaran.",
     previewTitle: "Gambar resit + pautan",
     previewDesc:
       "Bahagian semua orang dan siapa bayar siapa dalam satu gambar. Pautan atau kod menunjukkan butiran bank dan membolehkan semua orang tanda bayaran mereka.",

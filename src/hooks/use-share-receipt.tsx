@@ -1,16 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { publishBill } from "@/app/actions";
 import { BankFields, useBankDetails } from "@/components/home/bank-fields";
 import { PickOrType } from "@/components/name-chip";
-import { Receipt } from "@/components/receipt/receipt";
 import { ShareSheet } from "@/components/receipt/share-sheet";
 import { useToast } from "@/components/toast";
 import { fmt } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { ownerOf, repeatedName, type BillDoc, type Person } from "@/lib/bill";
+import { repeatedName, type BillDoc, type Person } from "@/lib/bill";
 import { sharePhoto } from "@/lib/receipt-photos";
 import { saveDraft, setOwnerToken, type Draft } from "@/lib/store";
 import { newId } from "@/lib/utils";
@@ -24,7 +23,6 @@ export function useShareReceipt(draft: Draft | null | undefined) {
   const { t } = useI18n();
   const toast = useToast();
   const router = useRouter();
-  const paper = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [back, setBack] = useState<{ to: () => void } | null>(null);
   const [shared, setShared] = useState<Shared | null>(null);
@@ -99,23 +97,12 @@ export function useShareReceipt(draft: Draft | null | undefined) {
 
   const sheet = doc ? (
     <>
-      {open ? (
-        <div inert className="fixed top-0 left-[-9999px] w-[380px]">
-          <Receipt
-            ref={paper}
-            doc={doc}
-            billId={shared?.id}
-            expiresAt={shared?.expiresAt}
-            sharedBy={ownerOf(doc)?.name}
-          />
-        </div>
-      ) : null}
       <ShareSheet
         open={open}
         onOpenChange={close}
         billId={shared?.id ?? null}
         doc={doc}
-        receiptRef={paper}
+        linkOnly
         waiting={pending}
         onPublish={draft && !asking ? () => publish(draft) : asking && owner ? () => shareAs(owner) : undefined}
         onBack={
