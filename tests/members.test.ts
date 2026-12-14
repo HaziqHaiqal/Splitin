@@ -1312,7 +1312,7 @@ test.describe("paying", () => {
   test("the receipt line with the wrong amount cannot be marked from a stale page", async ({ page }) => {
     await openAs(page, "Najmi");
     await payLine(page, "NAJMI", "HAZIQ").click();
-    await patchDoc((d) => ({ ...d, items: [{ ...hotel, amountMinor: 45000 }] }));
+    await patchDoc((d) => ({ ...d, items: [{ ...hotel, amountMinor: 45000, payers: [{ ...hotel.payers[0], amountMinor: 45000 }] }] }));
     await sheet(page).getByRole("button", { name: "Mark paid" }).click();
     await expect(text(page, "Something went wrong")).toBeVisible();
     await settled(paymentsOf, []);
