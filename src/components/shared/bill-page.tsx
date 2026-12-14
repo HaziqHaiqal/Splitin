@@ -43,7 +43,7 @@ import { useI18n } from "@/i18n/client";
 import {
   detailsOpenToName,
   sharesIn,
-  joinShare,
+  joinShareIn,
   latestMemberChange,
   leaveItem,
   ownerOf,
@@ -456,7 +456,7 @@ export function BillPage({
     if (locked && !owner) return toast({ message: fmt(t.page.lockedBills, { name: ownerName }) });
     const none: MyBillChanges = { join: [], change: [], leave: [] };
     if (!item.participants.includes(me)) {
-      const amount = joinShare(item, me);
+      const amount = joinShareIn(doc, item, me);
       if (amount === null) return toast({ message: fmt(t.join.full, { name: ownerName }) });
       const message = fmt(t.page.joined, { name: item.name, amount: money(amount) });
       if (owner) return replaceItem(item, withShare(item, me, undefined)!, message);

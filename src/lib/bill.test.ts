@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  sharesIn,
+  withShare,
+  joinShareIn,
   baseShares,
   evenShare,
   itemShares,
@@ -456,6 +459,15 @@ describe("spare sen across the whole bill", () => {
       { id: "toll", name: "Toll", amountMinor: 4551, payers: [{ id: "h", amountMinor: 4551 }], participants: people, overrides: {} },
     ],
   };
+
+  it("previews a join with the same sen the bill will charge", () => {
+    const [fuel, toll] = langkawi.items;
+    const doc = { ...langkawi, items: [fuel, { ...toll, participants: ["h", "a", "n"] }] };
+    const joined = withShare(doc.items[1], "i", undefined)!;
+    const charged = sharesIn({ ...doc, items: [fuel, joined] }, joined).i;
+    expect(joinShareIn(doc, doc.items[1], "i")).toBe(charged);
+    expect(charged).toBe(1138);
+  });
 
   it("never leaves anyone more than 1 sen apart", () => {
     const owes = summarize(langkawi).remaining.map((l) => [l.from, l.amount]);
