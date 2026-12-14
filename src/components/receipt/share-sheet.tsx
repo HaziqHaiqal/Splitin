@@ -62,17 +62,19 @@ export function ShareSheet({
   ask,
   waiting = false,
   onPublish,
+  linkOnly = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   billId: string | null;
   doc: BillDoc;
   payments?: Payment[];
-  receiptRef: RefObject<HTMLDivElement | null>;
+  receiptRef?: RefObject<HTMLDivElement | null>;
   onBack?: () => void;
   ask?: ReactNode;
   waiting?: boolean;
   onPublish?: () => void;
+  linkOnly?: boolean;
 }) {
   const { t, money } = useI18n();
   const toast = useToast();
@@ -82,11 +84,11 @@ export function ShareSheet({
   const url = billId && typeof window !== "undefined" ? `${window.location.origin}/bill/${billId}` : "";
   const code = billId && isCode(billId) ? billId : null;
   const details = fmt(t.share.details, { total: money(summarize(doc).total), count: doc.people.length });
-  const message = `${title}\n${details}${code ? `\n${t.share.code}: ${code}` : ""}\n\n${t.share.message}\n${url}`;
+  const message = `${title}${linkOnly ? "" : `\n${details}`}${code ? `\n${t.share.code}: ${code}` : ""}\n\n${t.share.message}\n${url}`;
   const content = JSON.stringify([doc, payments, billId]);
 
   useEffect(() => {
-    if (!open || !receiptRef.current) return;
+    if (!open || linkOnly || !receiptRef?.current) return;
     let cancelled = false;
     let objectUrl: string | null = null;
     const node = receiptRef.current;
@@ -108,11 +110,11 @@ export function ShareSheet({
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       setImage(null);
     };
-  }, [open, receiptRef, content]);
+  }, [open, linkOnly, receiptRef, content]);
 
   const picture = image && image !== "failed" ? image : null;
   const fileName = receiptFileName(createdAt, billId);
-  const busy = waiting || (Boolean(billId) && image === null);
+  const busy = waiting || (Boolean(billId) && !linkOnly && image === null);
 
   const copy = async (text: string, done: string) => {
     try {
@@ -156,17 +158,25 @@ export function ShareSheet({
     <Sheet open={open} onOpenChange={onOpenChange} title={t.share.title} onBack={onBack}>
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-[14px] rounded-2xl bg-field p-3">
-          <div className="flex h-[118px] w-[82px] shrink-0 -rotate-3 items-start justify-center overflow-hidden bg-[#0e131b] shadow-[0_2px_6px_rgba(0,0,0,0.15)]">
-            {picture ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={picture.url} alt="" className="w-full" />
-            ) : (
-              <span className="mt-12 text-[10px] text-[#8a96a8]">{image === "failed" ? "" : t.share.preparing}</span>
-            )}
-          </div>
+          {linkOnly ? (
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-green text-white">
+              <LinkIcon />
+            </div>
+          ) : (
+            <div className="flex h-[118px] w-[82px] shrink-0 -rotate-3 items-start justify-center overflow-hidden bg-[#0e131b] shadow-[0_2px_6px_rgba(0,0,0,0.15)]">
+              {picture ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={picture.url} alt="" className="w-full" />
+              ) : (
+                <span className="mt-12 text-[10px] text-[#8a96a8]">{image === "failed" ? "" : t.share.preparing}</span>
+              )}
+            </div>
+          )}
           <div className="flex-1">
-            <div className="text-[15px] font-bold">{t.share.previewTitle}</div>
-            <div className="mt-1 text-[13px] leading-[1.45] text-muted">{t.share.previewDesc}</div>
+            <div className="text-[15px] font-bold">{linkOnly ? t.share.linkTitle : t.share.previewTitle}</div>
+            <div className="mt-1 text-[13px] leading-[1.45] text-muted">
+              {linkOnly ? t.share.linkDesc : t.share.previewDesc}
+            </div>
           </div>
         </div>
         {ask}
@@ -179,11 +189,13 @@ export function ShareSheet({
           <ShareIcon />
           {busy ? t.share.preparing : t.share.send}
         </button>
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={saveImage} disabled={!billId || !picture} className={tile}>
-            <DownloadIcon />
-            {t.share.saveImage}
-          </button>
+        <div className={linkOnly ? "grid" : "grid grid-cols-2 gap-2"}>
+          {linkOnly ? null : (
+            <button type="button" onClick={saveImage} disabled={!billId || !picture} className={tile}>
+              <DownloadIcon />
+              {t.share.saveImage}
+            </button>
+          )}
           <button type="button" onClick={copyLink} disabled={!billId} className={tile}>
             <LinkIcon />
             {t.share.copyLink}

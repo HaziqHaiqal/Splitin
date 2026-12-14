@@ -198,6 +198,8 @@ export const en = {
   },
   share: {
     title: "Share receipt",
+    linkTitle: "Live link and code",
+    linkDesc: "No amounts or picture yet, so you can add bills later. The link or code shows what everyone owes and lets them mark paid.",
     previewTitle: "Receipt image + live link",
     previewDesc:
       "Everyone's share and who pays who in one picture. The link or code shows bank details and lets everyone mark what they've paid.",

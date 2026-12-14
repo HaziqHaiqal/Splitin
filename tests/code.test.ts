@@ -199,16 +199,16 @@ test.describe("sharing a code", () => {
     expect(await owner.evaluate(() => navigator.clipboard.readText())).toBe(code);
   });
 
-  test("Share sends the picture and the message in lines, with the code and the link", async ({ browser }) => {
+  test("the first Share sends only the name, the code and the link, with no picture or amounts", async ({ browser }) => {
     const owner = await newPhone(browser, draft);
     await catchShare(owner);
     const code = await share(owner);
     const shared = await sent(owner);
     expect(shared.title).toBe("Trip");
     expect(shared.text).toBe(
-      `Trip\nRM 300.00 · 3 people\nCode: ${code}\n\nTap to see what you owe and mark paid:\n${linkTo(owner, code)}`,
+      `Trip\nCode: ${code}\n\nTap to see what you owe and mark paid:\n${linkTo(owner, code)}`,
     );
-    expect(shared.files).toEqual([expect.stringContaining(code)]);
+    expect(shared.files).toEqual([]);
   });
 
   test("the message is in BM too", async ({ browser }) => {
@@ -218,7 +218,7 @@ test.describe("sharing a code", () => {
     const code = await share(owner, "Kongsi resit", "Salin pautan");
     const { text: message } = await sent(owner, "Kongsi");
     expect(message).toBe(
-      `Trip\nRM 300.00 · 3 orang\nKod: ${code}\n\nTekan untuk lihat berapa anda berhutang dan tanda dah bayar:\n${linkTo(owner, code)}`,
+      `Trip\nKod: ${code}\n\nTekan untuk lihat berapa anda berhutang dan tanda dah bayar:\n${linkTo(owner, code)}`,
     );
   });
 
@@ -270,9 +270,14 @@ test.describe("sharing a code", () => {
     expect(after.body.equals(before.body)).toBe(true);
   });
 
-  test("the saved picture's file name has the code", async ({ browser }) => {
+  test("the first share has no picture, and the bill page's saved picture has the code", async ({ browser }) => {
     const owner = await newPhone(browser, draft);
     const code = await share(owner);
+    await expect(sheet(owner).getByRole("button", { name: "Save image" })).toHaveCount(0);
+    await expect(sheet(owner).locator("img")).toHaveCount(0);
+    await owner.goto(`/bill/${code}`);
+    await openMenu(owner);
+    await button(owner, /^Share receipt/).click();
     await expect(sheet(owner).getByRole("button", { name: "Save image" })).toBeEnabled();
     const [download] = await Promise.all([
       owner.waitForEvent("download"),

@@ -199,6 +199,8 @@ export const zh: Dictionary = {
   },
   share: {
     title: "分享收据",
+    linkTitle: "实时链接和代码",
+    linkDesc: "暂不发送金额或图片，之后还可以再加账单。链接或代码会显示每个人要付多少，也让大家标记已付。",
     previewTitle: "收据图片 + 实时链接",
     previewDesc: "每个人的份额和谁付给谁，一张图看清。链接或代码会显示银行资料，也让每个人标记自己付了什么。",
     send: "分享",

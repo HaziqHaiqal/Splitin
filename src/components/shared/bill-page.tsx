@@ -746,7 +746,6 @@ export function BillPage({
     onClick: makeOwnerLink,
   });
 
-
   const canTap = (line: PlanLine) => {
     if (owner) return true;
     if (line.paymentId && line.proofs?.length) return true;
@@ -979,7 +978,6 @@ export function BillPage({
       case "me":
         return (
           <>
-            <PeopleStrip people={doc.people} me={me} />
             {meRows.length ? <Rows tiles={meRows} /> : null}
             {owner ? (
               <>
@@ -1477,26 +1475,6 @@ export function BillPage({
       </Sheet>
       {share.sheet}
     </>
-  );
-}
-
-function PeopleStrip({ people, me }: { people: Person[]; me: string | null }) {
-  return (
-    <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pt-0.5 pb-1">
-      {people.map((p) => (
-        <span key={p.id} className="flex w-[60px] shrink-0 flex-col items-center gap-1.5">
-          <Avatar
-            name={p.name}
-            color={p.color}
-            size={44}
-            className={cn(p.id === me && "ring-2 ring-green ring-offset-2 ring-offset-card")}
-          />
-          <span className={cn("w-full truncate text-center text-[12px] font-semibold", p.id === me ? "text-ink" : "text-muted")}>
-            {p.name}
-          </span>
-        </span>
-      ))}
-    </div>
   );
 }
 
