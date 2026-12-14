@@ -44,6 +44,7 @@ export function BillRows({
         return (
           <div
             key={item.id}
+            data-row={item.id}
             onMouseEnter={() => onHover?.(item.id)}
             onMouseLeave={() => onHover?.(null)}
             className={cn("flex items-center gap-2", i > 0 && "border-t border-line")}

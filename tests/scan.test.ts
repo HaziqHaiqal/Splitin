@@ -165,7 +165,11 @@ test("a printed scan opens again as the same list, with its photo, and can be ch
   await submit(form);
   await settled(async () => (await added())?.overrides, { h: 2734, n: 933, a: 333 });
 
-  await openBillDetail(page, "Restoran Ali");
+  await choose(page, "Your bills");
+  await panel(page)
+    .getByRole("button", { name: /Restoran Ali/ })
+    .first()
+    .click();
   const again = panel(page);
   await expect(again.getByText("Scanned · 3 items")).toBeVisible();
   await expect(again.getByRole("textbox", { name: "What for" })).toHaveValue("Restoran Ali");

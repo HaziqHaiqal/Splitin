@@ -13,8 +13,7 @@ import {
   seedWithCode,
   sheet,
   text,
-  billLine,
-  openBillDetail,
+  billRow,
   joinButton,
   trip,
 } from "./helpers";
@@ -59,12 +58,14 @@ test("the side holds the name, Share, the buttons and your bills, with the recei
   const share = await box(button(page, /^Share receipt/));
   const add = await box(button(page, "Add bill"));
   const history = await box(page.getByRole("button", { name: "History", exact: true }));
+  const bills = await box(billRow(page, "Hotel"));
   const paper = await box(page.getByText("HOTEL", { exact: true }));
   const side = await box(page.locator("main"));
   expect(share.y).toBeGreaterThan(hi.y);
   expect(add.y).toBeGreaterThan(share.y + share.height);
   expect(Math.abs(history.y - add.y)).toBeLessThan(2);
   expect(history.x).toBeGreaterThan(add.x);
+  expect(bills.y).toBeGreaterThan(add.y + add.height);
   expect(side.width).toBe(640);
   expect(paper.x).toBeGreaterThan(side.width);
   await expect(page.getByRole("button", { name: "Menu", exact: true })).toHaveCount(0);
@@ -74,15 +75,14 @@ test("the side holds the name, Share, the buttons and your bills, with the recei
   await expect(page.getByText("HOTEL", { exact: true })).toBeVisible();
 });
 
-test("a tapped bill opens in the side column, and Join adds you at once", async ({ page }) => {
+test("Join adds you at once, and a bill opens beside its row with your part", async ({ page }) => {
   await seed({ ...trip, items: [hotel, { ...dinner, participants: ["h", "a"] }] });
   await openAs(page, "Najmi");
-  await openBillDetail(page, "Dinner");
-  await joinButton(page).click();
+  await joinButton(page, "Dinner").click();
   await expect(text(page, "Joined Dinner. You pay RM 30.00.")).toBeVisible();
   await expect(page.getByText("30.00 EACH").first()).toBeVisible();
 
-  await billLine(page, "Dinner").click();
+  await page.getByRole("button", { name: /^Dinner/ }).click();
   const part = page.getByRole("textbox", { name: "Your amount for Dinner" });
   await expect(part).toBeVisible();
   await expect(page.getByText("Afiq paid RM 90.00, split between Haziq, Afiq and you.")).toBeVisible();
