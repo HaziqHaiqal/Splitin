@@ -25,8 +25,8 @@ import { loadPhoto, savePhoto } from "@/lib/receipt-photos";
 import { lineSplit, linesMatch, SCAN_TYPES, type Scan, type ScanError, type ScanLine } from "@/lib/receipt-scan";
 import { shrinkPhoto } from "@/lib/shrink-photo";
 import { cn, newId, parseNames } from "@/lib/utils";
-import { OtherPayers, otherPayersFrom, payersOf, type OtherPayer } from "./other-payers";
-import { ChoiceChip, PersonChips } from "./person-chips";
+import { PayerPicker, otherPayersFrom, payersOf, type OtherPayer } from "./other-payers";
+import { ChoiceChip } from "./person-chips";
 import { Avatar } from "@/components/avatar";
 
 const autoPoint = (v: string) => toAutoPointInput(v, "MYR");
@@ -674,13 +674,18 @@ export function BillForm({
               onAnimationEnd={() => setFlash(false)}
               className={cn("flex flex-col gap-1.5 rounded-xl", flash && "animate-flash")}
             >
-              <span className="text-[12.5px] text-muted">{t.bill.whoPaid}</span>
-              <PersonChips
+              <span className="text-[12.5px] text-muted">
+                {t.bill.whoPaid} <span className="text-faint">· {t.bill.tickPayers}</span>
+              </span>
+              <PayerPicker
                 people={people}
-                value={paidBy}
-                onChange={(id) => {
+                main={paidBy}
+                others={others}
+                restMinor={paying.restMinor}
+                onChange={(next, rest) => {
                   payerPicked.current = true;
-                  setPaidBy(id);
+                  setPaidBy(next);
+                  setOthers(rest);
                 }}
               >
                 <NewNameChip
@@ -688,17 +693,12 @@ export function BillForm({
                     const [id] = addNames(text);
                     if (!id) return;
                     payerPicked.current = true;
-                    setPaidBy(id);
+                    const [next, rest] = paidBy ? [paidBy, [...others, { id, value: "" }]] : [id, others];
+                    setPaidBy(next);
+                    setOthers(rest);
                   }}
                 />
-              </PersonChips>
-              <OtherPayers
-                people={people}
-                main={paidBy}
-                others={others}
-                restMinor={paying.restMinor}
-                onChange={setOthers}
-              />
+              </PayerPicker>
             </div>
 
             <div className="flex flex-col gap-1 rounded-xl border border-line px-3.5 py-3">
@@ -1137,24 +1137,22 @@ export function BillForm({
               ref={payerRef}
               className={cn("flex flex-col rounded-xl", bare ? "gap-1.5" : "gap-2", flash && "animate-flash")}
             >
-              <span className="text-[12.5px] text-muted">{t.bill.whoPaid}</span>
-              <PersonChips
-                people={people}
-                value={paidBy}
-                onChange={(id) => {
-                  payerPicked.current = true;
-                  setPaidBy(id);
-                }}
-              >
-                <NewNameChip onAdd={addNames} />
-              </PersonChips>
-              <OtherPayers
+              <span className="text-[12.5px] text-muted">
+                {t.bill.whoPaid} <span className="text-faint">· {t.bill.tickPayers}</span>
+              </span>
+              <PayerPicker
                 people={people}
                 main={paidBy}
                 others={others}
                 restMinor={paying.restMinor}
-                onChange={setOthers}
-              />
+                onChange={(next, rest) => {
+                  payerPicked.current = true;
+                  setPaidBy(next);
+                  setOthers(rest);
+                }}
+              >
+                <NewNameChip onAdd={addNames} />
+              </PayerPicker>
             </div>
 
             {expanded ? (
