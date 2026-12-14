@@ -6,7 +6,7 @@ import { CloseIcon, PencilIcon, ReceiptIcon, ResetIcon } from "@/components/icon
 import { Modal } from "@/components/sheet";
 import { fmt, intlLocale } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { baseOf, baseShares, joinShare, payerLabel, sharesIn, type BillDoc, type Item } from "@/lib/bill";
+import { baseOf, baseShares, joinShareIn, payerLabel, sharesIn, type BillDoc, type Item } from "@/lib/bill";
 import { parseMoney, toAutoPointInput, toInputValue } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "./bill-menu";
@@ -39,7 +39,7 @@ export function BillRows({
     <div className="flex flex-col">
       {doc.items.map((item, i) => {
         const on = Boolean(me && item.participants.includes(me));
-        const amount = me ? (on ? (sharesIn(doc, item)[me] ?? 0) : joinShare(item, me)) : undefined;
+        const amount = me ? (on ? (sharesIn(doc, item)[me] ?? 0) : joinShareIn(doc, item, me)) : undefined;
         const mine = item.payers.length === 1 && item.payers[0].id === me;
         return (
           <div
@@ -124,10 +124,10 @@ export function BillDetail({
   const charged = baseOf(item) !== item.amountMinor;
   const typed = me ? (charged ? baseShares(item)[me] : share) : undefined;
   const on = share !== undefined;
-  const joining = me && !on ? joinShare(item, me) : null;
+  const joining = me && !on ? joinShareIn(doc, item, me) : null;
   const [value, setValue] = useState(on && typed !== undefined ? toInputValue(typed, "MYR") : "");
   const written = parseMoney(value, "MYR");
-  const withExtras = charged && me && written ? joinShare(item, me, written) : null;
+  const withExtras = charged && me && written ? joinShareIn(doc, item, me, written) : null;
   const input = useRef<HTMLInputElement>(null);
   const part = on && rules.canPart(item);
   const edit = rules.canEdit(item);

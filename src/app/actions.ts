@@ -9,7 +9,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n";
 import {
   joinItem,
   baseOf,
-  joinShare,
+  sharesIn,
   leaveItem,
   canSetDetails,
   hasPayDetails,
@@ -613,6 +613,7 @@ export async function saveMyBills(id: string, byId: unknown, input: MyBillChange
       const items = new Map(doc.items.map((i) => [i.id, i]));
       const owns = (itemId: string) => rights.joins?.[itemId]?.[byId] === browser;
       const events: EventBody[] = [];
+      const now = (): BillDoc => ({ ...doc, items: [...items.values()] });
 
       for (const { itemId, written } of join) {
         const item = items.get(itemId);
@@ -621,16 +622,16 @@ export async function saveMyBills(id: string, byId: unknown, input: MyBillChange
         if (!next) return null;
         items.set(itemId, next);
         rights.joins = { ...rights.joins, [itemId]: { ...rights.joins?.[itemId], [byId]: browser } };
-        events.push({ kind: "bill_joined", name: item.name, amountMinor: joinShare(next, byId, written)! });
+        events.push({ kind: "bill_joined", name: item.name, amountMinor: sharesIn(now(), next)[byId] ?? 0 });
       }
       for (const { itemId, written } of change) {
         const item = items.get(itemId);
         if (!item || !owns(itemId)) return null;
-        const from = joinShare(item, byId, item.overrides[byId]);
+        const from = sharesIn(now(), item)[byId];
         const next = joinItem(item, byId, written, { at });
-        if (!next || from === null) return null;
+        if (!next || from === undefined) return null;
         items.set(itemId, next);
-        events.push({ kind: "share_changed", name: item.name, from, to: joinShare(next, byId, written)! });
+        events.push({ kind: "share_changed", name: item.name, from, to: sharesIn(now(), next)[byId] ?? 0 });
       }
       for (const { itemId } of leave) {
         const item = items.get(itemId);

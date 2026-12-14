@@ -313,6 +313,12 @@ export function joinShare(item: Item, personId: string, written?: number): numbe
   return share > 0 ? share : null;
 }
 
+export function joinShareIn(doc: BillDoc, item: Item, personId: string, written?: number): number | null {
+  const next = withShare(item, personId, written);
+  const share = next ? (sharesIn(doc, next)[personId] ?? 0) : 0;
+  return share > 0 ? share : null;
+}
+
 export function withShare(item: Item, personId: string, written: number | undefined): Item | null {
   if (joinShare(item, personId, written) === null) return null;
   const others = without(item.overrides, personId);
