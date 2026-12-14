@@ -156,7 +156,7 @@ export const ta: Dictionary = {
     scannedOne: "ஸ்கேன் செய்யப்பட்டது · 1 பொருள்",
     paidBy: "{name} செலுத்தினார்",
     someoneElsePaid: "+ வேறொருவர் ஒரு பகுதியைச் செலுத்தினார்",
-    paysRest: "{name} {amount} செலுத்தினார் · மொத்தம் {total}",
+    paysRest: "மீதித் தொகையை {name} செலுத்துவார்.",
     paidPart: "{name} செலுத்திய தொகை",
     removePayer: "{name} ஐ செலுத்துபவராக நீக்கு",
     totalPaid: "செலுத்திய மொத்தம்",

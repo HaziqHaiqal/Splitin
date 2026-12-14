@@ -155,7 +155,7 @@ export const zh: Dictionary = {
     scannedOne: "已扫描 · 1 项",
     paidBy: "{name} 付款",
     someoneElsePaid: "+ 还有人付了一部分",
-    paysRest: "{name} 付了 {amount} · 总额 {total}",
+    paysRest: "{name} 付其余的金额。",
     paidPart: "{name} 付的金额",
     removePayer: "移除付款人 {name}",
     totalPaid: "实付总额",
