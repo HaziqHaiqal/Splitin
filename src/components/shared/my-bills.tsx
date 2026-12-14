@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { photoLink } from "@/app/actions";
-import { CloseIcon, PencilIcon, ReceiptIcon, ResetIcon } from "@/components/icons";
+import { Avatar } from "@/components/avatar";
+import { ChevronDownIcon, CloseIcon, PencilIcon, PlusIcon, ReceiptIcon, ResetIcon } from "@/components/icons";
 import { Modal } from "@/components/sheet";
 import { fmt, intlLocale } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { baseOf, baseShares, joinShareIn, payerLabel, sharesIn, type BillDoc, type Item } from "@/lib/bill";
+import { baseOf, baseShares, joinShareIn, sharesIn, type BillDoc, type Item } from "@/lib/bill";
 import { parseMoney, toAutoPointInput, toInputValue } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { MenuItem } from "./bill-menu";
@@ -17,6 +18,26 @@ export type BillRules = {
   canEdit: (item: Item) => boolean;
   dim: (item: Item) => boolean;
 };
+
+function PayerFaces({ doc, item }: { doc: BillDoc; item: Item }) {
+  const shown = item.payers.slice(0, 2);
+  return (
+    <span className="flex w-11 shrink-0 items-center">
+      {shown.map((p, i) => {
+        const person = doc.people.find((x) => x.id === p.id);
+        return (
+          <Avatar
+            key={p.id}
+            name={person?.name ?? "?"}
+            color={person?.color ?? 0}
+            size={shown.length > 1 ? 28 : 36}
+            className={cn(i > 0 && "-ml-3 ring-2 ring-card")}
+          />
+        );
+      })}
+    </span>
+  );
+}
 
 export function BillRows({
   doc,
@@ -34,51 +55,61 @@ export function BillRows({
   onHover?: (id: string | null) => void;
 }) {
   const { t, money } = useI18n();
-  const nameOf = (id: string) => doc.people.find((p) => p.id === id)?.name ?? "?";
+  const nameOf = (id: string) => (id === me ? t.page.you : (doc.people.find((p) => p.id === id)?.name ?? "?"));
   return (
     <div className="flex flex-col">
-      {doc.items.map((item, i) => {
+      {me && doc.items.length > 0 ? (
+        <div className="flex justify-between px-2.5 pb-1 text-[11.5px] font-semibold text-faint">
+          <span>{t.page.billCol}</span>
+          <span className="pr-6">{t.page.partCol}</span>
+        </div>
+      ) : null}
+      {doc.items.map((item) => {
         const on = Boolean(me && item.participants.includes(me));
         const amount = me ? (on ? (sharesIn(doc, item)[me] ?? 0) : joinShareIn(doc, item, me)) : undefined;
-        const mine = item.payers.length === 1 && item.payers[0].id === me;
+        const joinable = Boolean(me && !on && !rules.dim(item));
         return (
           <div
             key={item.id}
             data-row={item.id}
             onMouseEnter={() => onHover?.(item.id)}
             onMouseLeave={() => onHover?.(null)}
-            className={cn("flex items-center gap-2", i > 0 && "border-t border-line")}
+            className="flex items-center gap-2"
           >
             <button
               type="button"
               onClick={() => onOpen(item)}
-              className="my-0.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] p-2 text-left transition-colors hover:bg-chip active:bg-chip"
+              className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors hover:bg-chip active:bg-chip"
             >
+              <PayerFaces doc={doc} item={item} />
               <span className="min-w-0 flex-1">
-                <b className="block truncate text-[15px] font-bold">
-                  {item.name}
-                  <span aria-hidden className="ml-1.5 text-faint">
-                    ›
-                  </span>
-                </b>
+                <b className="block truncate text-[15px] font-bold">{item.name}</b>
                 <small className="block truncate text-[12.5px] font-semibold text-muted">
-                  {mine
+                  {item.payers.length === 1 && item.payers[0].id === me
                     ? fmt(t.page.youPaid, { amount: money(item.amountMinor) })
-                    : fmt(t.page.paidBy, { name: payerLabel(item, nameOf), amount: money(item.amountMinor) })}
+                    : fmt(t.page.paidBy, {
+                        name: item.payers
+                          .map((p) => nameOf(p.id))
+                          .join(" & ")
+                          .replace(/^./, (c) => c.toUpperCase()),
+                        amount: money(item.amountMinor),
+                      })}
                 </small>
               </span>
-              {on ? (
-                <span className="shrink-0 text-right">
-                  <b className="block text-[15px] font-bold tabular">{money(amount ?? 0)}</b>
-                  <small className="block text-[11.5px] font-semibold text-muted">{t.page.partLabel}</small>
-                </span>
-              ) : null}
+              {joinable ? null : (
+                <>
+                  <b className={cn("shrink-0 text-[15px] font-bold tabular", !on && "text-faint")}>
+                    {on ? money(amount ?? 0) : "–"}
+                  </b>
+                  <ChevronDownIcon size={16} className="-mr-1 shrink-0 -rotate-90 text-faint" />
+                </>
+              )}
             </button>
-            {me && !on && !rules.dim(item) ? (
+            {joinable ? (
               <button
                 type="button"
                 onClick={() => onToggle(item)}
-                className="h-9 shrink-0 rounded-full bg-green-soft px-3.5 text-[13px] font-extrabold text-green-soft-ink tabular"
+                className="mr-1 h-9 shrink-0 rounded-full bg-green-soft px-3.5 text-[13px] font-extrabold text-green-soft-ink tabular transition-transform active:scale-95"
               >
                 {amount === null || amount === undefined ? t.page.join : fmt(t.page.joinFor, { amount: money(amount) })}
               </button>
@@ -87,6 +118,22 @@ export function BillRows({
         );
       })}
     </div>
+  );
+}
+
+export function AddBillRow({ onClick }: { onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex min-h-[56px] w-full items-center gap-3 rounded-xl px-2.5 text-left text-[15px] font-bold text-green-ink transition-colors hover:bg-chip active:bg-chip"
+    >
+      <span className="grid size-9 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-green-ink/50">
+        <PlusIcon size={16} />
+      </span>
+      {t.home.nextBill}
+    </button>
   );
 }
 

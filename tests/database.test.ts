@@ -246,6 +246,7 @@ test.describe("the database itself", () => {
       p_people: [],
       p_items: [],
       p_shares: [],
+      p_payers: [],
       p_events: [],
     });
     expect(error?.code).toBe("42501");

@@ -742,7 +742,6 @@ test.describe("adding a bill", () => {
     await choose(page, "Add bill");
     await addName(page, "Aiman");
     const form = panel(page);
-    await form.getByRole("button", { name: "Aiman", pressed: true }).click();
     await expect(form.getByRole("button", { name: "Aiman", pressed: true })).toBeVisible();
     await form.locator("input[maxlength='60']").fill("Toll");
     await form.locator("input[inputmode='numeric']").pressSequentially("500");
@@ -1013,7 +1012,7 @@ test.describe("joining bills", () => {
   test("a bill someone else put you in can't be left or changed here", async ({ page }) => {
     await openAs(page, "Najmi");
     await openBills(page);
-    await expect(row(page, "Hotel")).toContainText("RM 100.00your part");
+    await expect(row(page, "Hotel")).toContainText("RM 100.00");
     await expect(joinButton(page, "Hotel")).toHaveCount(0);
 
     await row(page, "Hotel").click();
@@ -1313,7 +1312,7 @@ test.describe("paying", () => {
   test("the receipt line with the wrong amount cannot be marked from a stale page", async ({ page }) => {
     await openAs(page, "Najmi");
     await payLine(page, "NAJMI", "HAZIQ").click();
-    await patchDoc((d) => ({ ...d, items: [{ ...hotel, amountMinor: 45000 }] }));
+    await patchDoc((d) => ({ ...d, items: [{ ...hotel, amountMinor: 45000, payers: [{ ...hotel.payers[0], amountMinor: 45000 }] }] }));
     await sheet(page).getByRole("button", { name: "Mark paid" }).click();
     await expect(text(page, "Something went wrong")).toBeVisible();
     await settled(paymentsOf, []);
