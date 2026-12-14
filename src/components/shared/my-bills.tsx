@@ -6,8 +6,9 @@ import { CloseIcon, PencilIcon, ReceiptIcon, ResetIcon } from "@/components/icon
 import { Modal } from "@/components/sheet";
 import { fmt, intlLocale } from "@/i18n";
 import { useI18n } from "@/i18n/client";
-import { baseOf, baseShares, joinShare, sharesIn, type BillDoc, type Item } from "@/lib/bill";
+import { baseOf, baseShares, joinShare, payerLabel, sharesIn, type BillDoc, type Item } from "@/lib/bill";
 import { parseMoney, toAutoPointInput, toInputValue } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import { MenuItem } from "./bill-menu";
 import { PanelHead } from "./panel-form";
 
@@ -16,6 +17,77 @@ export type BillRules = {
   canEdit: (item: Item) => boolean;
   dim: (item: Item) => boolean;
 };
+
+export function BillRows({
+  doc,
+  me,
+  rules,
+  onOpen,
+  onToggle,
+  onHover,
+}: {
+  doc: BillDoc;
+  me: string | null;
+  rules: BillRules;
+  onOpen: (item: Item) => void;
+  onToggle: (item: Item) => void;
+  onHover?: (id: string | null) => void;
+}) {
+  const { t, money } = useI18n();
+  const nameOf = (id: string) => doc.people.find((p) => p.id === id)?.name ?? "?";
+  return (
+    <div className="flex flex-col">
+      {doc.items.map((item, i) => {
+        const on = Boolean(me && item.participants.includes(me));
+        const amount = me ? (on ? (sharesIn(doc, item)[me] ?? 0) : joinShare(item, me)) : undefined;
+        const mine = item.payers.length === 1 && item.payers[0].id === me;
+        return (
+          <div
+            key={item.id}
+            onMouseEnter={() => onHover?.(item.id)}
+            onMouseLeave={() => onHover?.(null)}
+            className={cn("flex items-center gap-2", i > 0 && "border-t border-line")}
+          >
+            <button
+              type="button"
+              onClick={() => onOpen(item)}
+              className="my-0.5 flex min-w-0 flex-1 items-center gap-2.5 rounded-[10px] p-2 text-left transition-colors hover:bg-chip active:bg-chip"
+            >
+              <span className="min-w-0 flex-1">
+                <b className="block truncate text-[15px] font-bold">
+                  {item.name}
+                  <span aria-hidden className="ml-1.5 text-faint">
+                    ›
+                  </span>
+                </b>
+                <small className="block truncate text-[12.5px] font-semibold text-muted">
+                  {mine
+                    ? fmt(t.page.youPaid, { amount: money(item.amountMinor) })
+                    : fmt(t.page.paidBy, { name: payerLabel(item, nameOf), amount: money(item.amountMinor) })}
+                </small>
+              </span>
+              {on ? (
+                <span className="shrink-0 text-right">
+                  <b className="block text-[15px] font-bold tabular">{money(amount ?? 0)}</b>
+                  <small className="block text-[11.5px] font-semibold text-muted">{t.page.partLabel}</small>
+                </span>
+              ) : null}
+            </button>
+            {me && !on && !rules.dim(item) ? (
+              <button
+                type="button"
+                onClick={() => onToggle(item)}
+                className="h-9 shrink-0 rounded-full bg-green-soft px-3.5 text-[13px] font-extrabold text-green-soft-ink tabular"
+              >
+                {amount === null || amount === undefined ? t.page.join : fmt(t.page.joinFor, { amount: money(amount) })}
+              </button>
+            ) : null}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 const autoPoint = (v: string) => toAutoPointInput(v, "MYR");
 
