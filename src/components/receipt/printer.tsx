@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "
 import { Header } from "@/components/header";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { useKeyboardViewport } from "@/hooks/use-keyboard-viewport";
+import { PanelHeadSlot } from "@/components/shared/panel-form";
 import { cn } from "@/lib/utils";
 import { BigStamp, Zigzag } from "./receipt";
 
@@ -107,6 +108,7 @@ export function PrinterPage({
   const [held, setHeld] = useState<ReactNode>(panel ?? null);
   const [pull, setPull] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
   const drag = useRef<{ y: number; at: number; dy: number } | null>(null);
   if (panel && held !== panel) setHeld(panel);
   const leaving = !panel && held !== null;
@@ -243,16 +245,15 @@ export function PrinterPage({
           )}
         >
           {onPanelClose ? (
-            <div
-              data-grab
-              aria-hidden
-              className="relative z-20 flex shrink-0 cursor-grab touch-none justify-center bg-card pt-2"
-            >
+            <div data-grab aria-hidden className="flex shrink-0 cursor-grab touch-none justify-center pt-2">
               <i className="h-[5px] w-10 rounded-[3px] bg-handle" />
             </div>
           ) : null}
+          <div ref={setHeadSlot} data-grab className="shrink-0 touch-none px-4 pt-3 empty:hidden" />
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="px-4 pt-4 pb-[max(16px,env(safe-area-inset-bottom))]">{sheet}</div>
+            <PanelHeadSlot.Provider value={headSlot}>
+              <div className="px-4 pt-3.5 pb-[max(16px,env(safe-area-inset-bottom))]">{sheet}</div>
+            </PanelHeadSlot.Provider>
           </div>
         </div>
       ) : null}
