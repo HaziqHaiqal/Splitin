@@ -748,22 +748,27 @@ test.describe("adding a bill", () => {
     await expect(form.locator("button[type=submit]")).toBeEnabled();
   });
 
-  test("two payers each get a box, and the one box left empty takes what's left", async ({ page }) => {
+  test("with two payers, their boxes make the total, and going back to one keeps it", async ({ page }) => {
     await openBill(page);
     const form = await startAdding(page, "Ikan bakar", "11800", "Najmi");
+    const amount = form.getByLabel("Amount (RM)");
     await form.getByRole("button", { name: "Afiq", pressed: false }).first().click();
-    const najmi = form.getByLabel("Amount Najmi paid");
-    const afiq = form.getByLabel("Amount Afiq paid");
-    await expect(form.getByText("RM 118.00 left of RM 118.00")).toBeVisible();
-    await expect(form.locator("button[type=submit]")).toBeDisabled();
+    await expect(amount).toHaveAttribute("readonly", "");
+    await expect(amount).toHaveValue("");
+    await expect(form.locator("button[type=submit]")).toHaveText("Type what each person paid");
 
-    await najmi.pressSequentially("10000");
-    await expect(afiq).toHaveAttribute("placeholder", "18.00");
-    await expect(form.getByText("Adds up to RM 118.00 ✓")).toBeVisible();
-    await afiq.pressSequentially("2000");
-    await expect(form.getByText("RM 2.00 too much")).toBeVisible();
-    await expect(form.locator("button[type=submit]")).toBeDisabled();
-    await afiq.fill("");
+    await form.getByLabel("Amount Najmi paid").pressSequentially("10000");
+    await form.getByLabel("Amount Afiq paid").pressSequentially("1800");
+    await expect(amount).toHaveValue("118.00");
+    await expect(form.getByText("RM 118.00", { exact: true })).toBeVisible();
+    await expect(form.locator("button[type=submit]")).not.toHaveText("Type what each person paid");
+
+    await form.getByRole("button", { name: "Afiq", pressed: true }).first().click();
+    await expect(amount).not.toHaveAttribute("readonly");
+    await expect(amount).toHaveValue("118.00");
+    await form.getByRole("button", { name: "Afiq", pressed: false }).first().click();
+    await expect(form.getByLabel("Amount Najmi paid")).toHaveValue("100.00");
+    await form.getByLabel("Amount Afiq paid").pressSequentially("1800");
 
     await submit(form);
     await settled(async () => (await serverDoc()).items.find((i) => i.name === "Ikan bakar")?.payers, [
