@@ -473,8 +473,13 @@ export function BillsHome() {
           ) : undefined
         }
         follow={
-          formOpen ? `${doc.people.length}:${doc.items.length}:${preview ? JSON.stringify(preview) : ""}` : undefined
+          editing
+            ? `edit:${editing.id}`
+            : formOpen
+              ? `${doc.people.length}:${doc.items.length}:${preview ? JSON.stringify(preview) : ""}`
+              : undefined
         }
+        focusBill={editing?.id}
       />
       {sheet}
     </>

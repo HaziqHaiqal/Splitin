@@ -1356,6 +1356,34 @@ test.describe("paying", () => {
   });
 });
 
+test("editing a bill scrolls the receipt to that bill, above the form", async ({ browser }) => {
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    id: `b${i}`,
+    name: `Bill ${i}`,
+    amountMinor: 3000,
+    payers: [{ id: "n", amountMinor: 3000 }],
+    participants: ["h", "n", "a"],
+    overrides: {},
+  }));
+  await seed({ ...trip, items });
+  const page = await newPhone(browser, ownerStorage());
+  await page.goto(`/bill/${BILL}`);
+  await expect(page.locator('main [data-bill="b9"]')).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await openBills(page);
+  await menuCard(page).getByRole("button", { name: /^Bill 0/ }).click();
+  await expect(panel(page).getByText("Edit bill")).toBeVisible();
+  const line = page.locator('main [data-bill="b0"]');
+  await expect(line).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const top = (await line.boundingBox())?.y ?? 9999;
+      const form = (await panel(page).first().boundingBox())?.y ?? 0;
+      return top < form;
+    })
+    .toBe(true);
+});
+
 test.describe("locked and limited", () => {
   test("a locked bill can only have payments marked", async ({ page }) => {
     await seed({ ...trip, locked: true });
