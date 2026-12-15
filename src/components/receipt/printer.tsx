@@ -243,7 +243,11 @@ export function PrinterPage({
           )}
         >
           {onPanelClose ? (
-            <div data-grab aria-hidden className="flex shrink-0 cursor-grab touch-none justify-center pt-2">
+            <div
+              data-grab
+              aria-hidden
+              className="relative z-20 flex shrink-0 cursor-grab touch-none justify-center bg-card pt-2"
+            >
               <i className="h-[5px] w-10 rounded-[3px] bg-handle" />
             </div>
           ) : null}
