@@ -123,7 +123,7 @@ export const zh: Dictionary = {
     over: "超出 {amount}",
     under: "还有 {amount} 未分配",
     empty: "请至少勾选一个人",
-    delete: "删除账单 · 可以撤销",
+    delete: "删除账单",
     deleted: "已删除“{name}”",
     addCharges: "+ 服务费 / SST",
     service: "服务费",

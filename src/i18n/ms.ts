@@ -124,7 +124,7 @@ export const ms: Dictionary = {
     over: "Lebih {amount}",
     under: "{amount} belum diagih",
     empty: "Tanda sekurang-kurangnya seorang",
-    delete: "Padam bil · boleh buat asal",
+    delete: "Padam bil",
     deleted: "Dipadam “{name}”",
     addCharges: "+ Caj perkhidmatan / SST",
     service: "Caj perkhidmatan",

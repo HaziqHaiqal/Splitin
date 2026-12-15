@@ -122,7 +122,7 @@ export const en = {
     over: "Over by {amount}",
     under: "{amount} left to assign",
     empty: "Tick at least one person",
-    delete: "Delete bill · you can undo",
+    delete: "Delete bill",
     deleted: "Deleted “{name}”",
     addCharges: "+ Service charge / SST",
     service: "Service charge",

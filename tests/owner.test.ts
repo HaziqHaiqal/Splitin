@@ -740,7 +740,7 @@ test.describe("History", () => {
     await submit(await startAdding(page, "Snacks", "1000", "Najmi"));
     await settled(async () => (await serverDoc()).items.length, 3);
     await openBillDetail(page, "Snacks");
-    await panel(page).getByRole("button", { name: "Delete bill · you can undo" }).click();
+    await panel(page).getByRole("button", { name: "Delete bill" }).click();
     await settled(async () => (await serverDoc()).items.length, 2);
 
     await notMe(page);
