@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { photoLink } from "@/app/actions";
 import { Avatar } from "@/components/avatar";
-import { ChevronDownIcon, CloseIcon, PencilIcon, PlusIcon, ReceiptIcon, ResetIcon } from "@/components/icons";
+import { ChevronDownIcon, LeaveIcon, PencilIcon, PlusIcon, ReceiptIcon, ResetIcon } from "@/components/icons";
 import { Modal } from "@/components/sheet";
 import { fmt, intlLocale } from "@/i18n";
 import { useI18n } from "@/i18n/client";
@@ -207,6 +207,8 @@ export function BillDetail({
     ),
   );
 
+  const changed = written !== null && written > 0 && written !== typed;
+
   const save = (e: FormEvent) => {
     e.preventDefault();
     if (written === null || written <= 0) return input.current?.focus();
@@ -236,7 +238,10 @@ export function BillDetail({
             <button
               type="submit"
               disabled={pending}
-              className="h-[42px] shrink-0 rounded-[11px] bg-green px-3.5 text-[14px] font-bold text-white disabled:opacity-60"
+              className={cn(
+                "h-[42px] shrink-0 rounded-[11px] px-3.5 text-[14px] font-bold transition-colors disabled:opacity-60",
+                changed ? "bg-green text-white" : "bg-chip text-faint",
+              )}
             >
               {t.common.save}
             </button>
@@ -253,11 +258,6 @@ export function BillDetail({
               onClick={() => onPart(item, undefined)}
             />
           ) : null}
-          <MenuItem
-            icon={<CloseIcon size={16} />}
-            label={fmt(t.page.leave, { name: item.name })}
-            onClick={() => onLeave(item)}
-          />
         </>
       ) : on ? (
         <>
@@ -281,12 +281,8 @@ export function BillDetail({
       ) : me && note ? (
         <p className="m-0 pt-2 pr-14 pb-1 pl-2.5 text-[12.5px] leading-[1.45] text-muted">{note}</p>
       ) : null}
-      {edit ? (
-        <>
-          {part ? <div className="mx-1.5 my-1 h-px bg-line" /> : null}
-          <MenuItem icon={<PencilIcon size={16} />} label={t.page.editBill} onClick={() => onEdit(item)} />
-        </>
-      ) : null}
+      {part ? <div className="mx-1.5 my-1 h-px bg-line" /> : null}
+      {edit ? <MenuItem icon={<PencilIcon size={16} />} label={t.page.editBill} onClick={() => onEdit(item)} /> : null}
       {photo ? (
         <>
           <MenuItem icon={<ReceiptIcon size={16} />} label={t.bill.seePhoto} onClick={() => setShowPhoto(true)} />
@@ -295,6 +291,14 @@ export function BillDetail({
             <img src={photo} alt={t.bill.photoTitle} className="w-full rounded-lg" />
           </Modal>
         </>
+      ) : null}
+      {part ? (
+        <MenuItem
+          danger
+          icon={<LeaveIcon size={16} />}
+          label={fmt(t.page.leave, { name: item.name })}
+          onClick={() => onLeave(item)}
+        />
       ) : null}
     </>
   );
