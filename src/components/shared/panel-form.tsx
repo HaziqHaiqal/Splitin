@@ -19,7 +19,7 @@ export function PanelHead({ title, sub, onClose }: { title: ReactNode; sub?: Rea
       className={
         desktop
           ? "sticky top-16 z-10 -mt-3 bg-bg pt-3 pb-1"
-          : "sticky top-0 z-10 -mx-4 -mt-4 box-content touch-none bg-card px-4 pt-3 pb-1"
+          : "sticky top-0 z-10 -mx-4 -mt-4 box-content touch-none bg-card px-4 pt-3 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-12 before:bg-card"
       }
     >
       <SheetHead title={title} sub={sub} onBack={back} onClose={onClose} />

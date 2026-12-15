@@ -124,7 +124,7 @@ export const ta: Dictionary = {
     over: "{amount} அதிகம்",
     under: "இன்னும் {amount} ஒதுக்க வேண்டும்",
     empty: "குறைந்தது ஒருவரையாவது தேர்வு செய்யவும்",
-    delete: "பில்லை நீக்கு · செயல்தவிர்க்கலாம்",
+    delete: "பில்லை நீக்கு",
     deleted: "“{name}” நீக்கப்பட்டது",
     addCharges: "+ சேவைக் கட்டணம் / SST",
     service: "சேவைக் கட்டணம்",

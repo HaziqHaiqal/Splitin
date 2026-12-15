@@ -119,6 +119,33 @@ export function BillForm(props: BillFormProps) {
     </button>
   );
 
+  const footer = (printLabel: string, wide: boolean, className?: string) => (
+    <div className={cn(isEdit ? "flex flex-col gap-1" : !wide && "flex justify-end", className)}>
+      <button
+        type="submit"
+        disabled={!canSave && !missing}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          if (!missing) return;
+          e.preventDefault();
+          showMissing();
+        }}
+        className={cn(
+          "h-[44px] rounded-xl px-5 text-[15px] font-bold disabled:bg-disabled disabled:text-disabled-ink",
+          missing ? "bg-green-soft text-green-ink" : "bg-green text-white",
+          (wide || isEdit) && "w-full",
+        )}
+      >
+        {missing ? missingText(missing) : isEdit ? t.common.save : printLabel}
+      </button>
+      {isEdit ? (
+        <button type="button" onClick={remove} className="h-10 self-center px-3 text-[13.5px] font-bold text-owe">
+          {t.bill.delete}
+        </button>
+      ) : null}
+    </div>
+  );
+
   return (
     <>
       <form
@@ -225,41 +252,11 @@ export function BillForm(props: BillFormProps) {
 
             <ScannedItems form={f} bare={bare} phone={phone} />
 
-            <div
-              className={cn(
-                isEdit && "flex items-center gap-3",
-                bare && "sticky bottom-0 z-10 pt-2",
-                bare && (desktop ? "bg-bg pb-4" : "-mx-4 bg-card px-4"),
-              )}
-            >
-              {isEdit ? (
-                <button type="button" onClick={remove} className="h-10 shrink-0 text-[13.5px] font-bold text-owe">
-                  {t.bill.delete}
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                disabled={!canSave && !missing}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  if (!missing) return;
-                  e.preventDefault();
-                  showMissing();
-                }}
-                className={cn(
-                  "h-[44px] w-full rounded-xl px-5 text-[15px] font-bold disabled:bg-disabled disabled:text-disabled-ink",
-                  missing ? "bg-green-soft text-green-ink" : "bg-green text-white",
-                )}
-              >
-                {missing
-                  ? missingText(missing)
-                  : isEdit
-                    ? t.common.save
-                    : desktop
-                      ? `${t.bill.printIt} ↵`
-                      : t.bill.printIt}
-              </button>
-            </div>
+            {footer(
+              desktop ? `${t.bill.printIt} ↵` : t.bill.printIt,
+              true,
+              cn(bare && "sticky bottom-0 z-10 pt-2", bare && (desktop ? "bg-bg pb-4" : "-mx-4 bg-card px-4")),
+            )}
           </>
         ) : (
           <>
@@ -410,30 +407,7 @@ export function BillForm(props: BillFormProps) {
 
             <SplitPicker form={f} />
 
-            <div className={cn("flex items-center gap-3", isEdit ? "justify-between" : "justify-end")}>
-              {isEdit ? (
-                <button type="button" onClick={remove} className="h-10 text-[13.5px] font-bold text-owe">
-                  {t.bill.delete}
-                </button>
-              ) : null}
-              <button
-                type="submit"
-                disabled={!canSave && !missing}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={(e) => {
-                  if (!missing) return;
-                  e.preventDefault();
-                  showMissing();
-                }}
-                className={cn(
-                  "h-[44px] rounded-xl px-5 text-[15px] font-bold disabled:bg-disabled disabled:text-disabled-ink",
-                  missing ? "bg-green-soft text-green-ink" : "bg-green text-white",
-                  bare && !isEdit && "w-full",
-                )}
-              >
-                {missing ? missingText(missing) : isEdit ? t.common.save : `${t.bill.printIt} ↵`}
-              </button>
-            </div>
+            {footer(`${t.bill.printIt} ↵`, bare)}
           </>
         )}
       </form>

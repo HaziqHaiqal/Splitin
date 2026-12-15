@@ -826,7 +826,7 @@ test.describe("adding a bill", () => {
     await expect(menuCard(stranger).getByRole("button", { name: "Edit bill" })).toHaveCount(0);
 
     await openBillDetail(mine, "Snacks");
-    await panel(mine).getByRole("button", { name: "Delete bill · you can undo" }).click();
+    await panel(mine).getByRole("button", { name: "Delete bill" }).click();
     await settled(itemNames, ["Hotel"]);
     await button(mine, "Undo").click();
     await settled(itemNames, ["Hotel", "Snacks"]);

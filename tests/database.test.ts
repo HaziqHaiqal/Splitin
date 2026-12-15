@@ -33,7 +33,7 @@ import {
 
 async function deleteSnacks(page: Page) {
   await openBillDetail(page, "Snacks");
-  await panel(page).getByRole("button", { name: "Delete bill · you can undo" }).click();
+  await panel(page).getByRole("button", { name: "Delete bill" }).click();
 }
 
 const TABLES = [
