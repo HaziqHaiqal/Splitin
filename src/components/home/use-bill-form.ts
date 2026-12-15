@@ -34,6 +34,7 @@ export type BillFormProps = {
   defaultPaidBy?: string;
   onAdd?: (item: Item, newPeople: Person[]) => void;
   onDelete?: (item: Item) => void;
+  canDelete?: boolean;
   onPrinted: (id: string) => void;
   onCancel?: () => void;
   onPreview: (item: PreviewItem | null) => void;

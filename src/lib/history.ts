@@ -1,11 +1,14 @@
-import { ownerOf, samePayDetails, type BillDoc, type Item } from "./bill";
+import { ownerOf, samePayDetails, sharesIn, type BillDoc, type Item } from "./bill";
 
 export type ItemChanges = {
   name?: [string, string];
   amount?: [number, number];
   payer?: [string, string];
   split?: boolean;
+  shares?: ShareChange[];
 };
+
+export type ShareChange = { name: string; from: number; to: number };
 
 export type StartItem = { name: string; amountMinor: number; payer: string };
 
@@ -25,6 +28,8 @@ export type EventBody =
   | { kind: "share_changed"; name: string; from: number; to: number }
   | { kind: "locked" }
   | { kind: "unlocked" }
+  | { kind: "own_edits" }
+  | { kind: "open_edits" }
   | { kind: "paid"; from: string; to: string; amountMinor: number; paymentId?: string }
   | { kind: "unpaid"; from: string; to: string; amountMinor: number };
 
@@ -71,6 +76,15 @@ const splitKey = (item: Item) =>
     item.charges ? [item.charges.subtotalMinor, item.charges.serviceBp ?? 0, item.charges.taxBp ?? 0] : null,
   ]);
 
+function shareChanges(before: BillDoc, old: Item, after: BillDoc, item: Item): ShareChange[] {
+  const was = sharesIn(before, old);
+  const now = sharesIn(after, item);
+  const ids = [...new Set([...old.participants, ...item.participants])];
+  return after.people
+    .filter((p) => ids.includes(p.id) && (was[p.id] ?? 0) !== (now[p.id] ?? 0))
+    .map((p) => ({ name: p.name, from: was[p.id] ?? 0, to: now[p.id] ?? 0 }));
+}
+
 export function diffDocs(before: BillDoc, after: BillDoc): EventBody[] {
   const events: EventBody[] = [];
   if (before.title !== after.title) events.push({ kind: "title_changed", to: after.title });
@@ -103,7 +117,9 @@ export function diffDocs(before: BillDoc, after: BillDoc): EventBody[] {
     if (old.name !== item.name) changes.name = [old.name, item.name];
     if (old.amountMinor !== item.amountMinor) changes.amount = [old.amountMinor, item.amountMinor];
     if (payKey(old) !== payKey(item)) changes.payer = [payerNames(before, old), payerNames(after, item)];
-    if (splitKey(old) !== splitKey(item)) changes.split = true;
+    const shares = shareChanges(before, old, after, item);
+    if (shares.length > 0) changes.shares = shares;
+    else if (splitKey(old) !== splitKey(item)) changes.split = true;
     if (Object.keys(changes).length > 0) events.push({ kind: "item_edited", name: item.name, changes });
   }
   for (const old of before.items) {

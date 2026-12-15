@@ -254,8 +254,14 @@ test.describe("who are you", () => {
     await card.getByRole("button", { name: /^Next/ }).click();
     await expect(card.getByText("Add up each person")).toBeVisible();
     await card.getByRole("button", { name: /^Next/ }).click();
-    await expect(card.getByText("Haziq gets RM 200.00: Najmi 100.00 + Afiq 100.00.")).toBeVisible();
+    await expect(card.getByRole("listitem")).toHaveText([
+      /Najmi owes Haziq RM 100\.00\./,
+      /Afiq owes Haziq RM 100\.00\./,
+    ]);
     await expect(card.getByText("2 payments in total.")).toBeVisible();
+    await card.getByRole("button", { name: "Step 1 of 3" }).click();
+    await expect(card.getByText("Haziq paid Hotel · RM 300.00")).toBeVisible();
+    await card.getByRole("button", { name: /^Skip to result/ }).click();
     await card.getByRole("button", { name: "Done" }).click();
     await expect(card.getByRole("button", { name: /^Your bills/ })).toBeVisible();
   });
@@ -823,7 +829,9 @@ test.describe("adding a bill", () => {
     await openAs(stranger, "Afiq");
     await openBillDetail(stranger, "Snacks");
     await expect(menuCard(stranger).getByText("Najmi paid RM 10.00", { exact: false })).toBeVisible();
-    await expect(menuCard(stranger).getByRole("button", { name: "Edit bill" })).toHaveCount(0);
+    await menuCard(stranger).getByRole("button", { name: "Edit bill" }).click();
+    await expect(panel(stranger).getByRole("button", { name: "Save" })).toBeVisible();
+    await expect(panel(stranger).getByRole("button", { name: "Delete bill" })).toHaveCount(0);
 
     await openBillDetail(mine, "Snacks");
     await panel(mine).getByRole("button", { name: "Delete bill" }).click();
@@ -1037,7 +1045,23 @@ test.describe("joining bills", () => {
     await expect(joinButton(page, "Hotel")).toBeVisible();
   });
 
-  test("a bill someone else put you in can't be left or changed here", async ({ page }) => {
+  test("a bill someone else put you in can be left, and History shows how each part moved", async ({ page }) => {
+    await openAs(page, "Najmi");
+    await openBills(page);
+    await row(page, "Hotel").click();
+    await menuCard(page).getByRole("button", { name: "Leave Hotel" }).click();
+    await expect(text(page, "You left Hotel")).toBeVisible();
+    await settled(async () => (await serverItem("hotel"))?.participants, ["h", "a"]);
+    const list = await openHistory(page);
+    const change = list.getByRole("listitem").filter({ hasText: "changed Hotel" });
+    await expect(change).toContainText("Haziq RM 100.00 → RM 150.00");
+    await expect(change).toContainText("Najmi taken out · was RM 100.00");
+  });
+
+  test("when the owner limits changes, a bill someone else put you in can't be left or changed", async ({
+    page,
+  }) => {
+    await seed({ ...trip, ownEdits: true });
     await openAs(page, "Najmi");
     await openBills(page);
     await expect(row(page, "Hotel")).toContainText("RM 100.00");

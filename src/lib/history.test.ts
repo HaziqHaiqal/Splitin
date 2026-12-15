@@ -87,8 +87,47 @@ describe("diffDocs", () => {
       {
         kind: "item_edited",
         name: "Air",
-        changes: { name: ["Water", "Air"], amount: [5000, 6000], payer: ["Haziq", "Najmi"], split: true },
+        changes: {
+          name: ["Water", "Air"],
+          amount: [5000, 6000],
+          payer: ["Haziq", "Najmi"],
+          shares: [
+            { name: "Haziq", from: 2500, to: 100 },
+            { name: "Najmi", from: 2500, to: 5900 },
+          ],
+        },
       },
+    ]);
+  });
+
+  it("says who was taken out of a bill and how everyone else's part moved", () => {
+    const alone: Item = { ...water, participants: ["h"] };
+    expect(diffDocs(base, { ...base, items: [alone] })).toEqual([
+      {
+        kind: "item_edited",
+        name: "Water",
+        changes: {
+          shares: [
+            { name: "Haziq", from: 2500, to: 5000 },
+            { name: "Najmi", from: 2500, to: 0 },
+          ],
+        },
+      },
+    ]);
+    expect(diffDocs({ ...base, items: [alone] }, base)[0]).toMatchObject({
+      changes: {
+        shares: [
+          { name: "Haziq", from: 5000, to: 2500 },
+          { name: "Najmi", from: 0, to: 2500 },
+        ],
+      },
+    });
+  });
+
+  it("still notes a split change that moved nobody's part", () => {
+    const written: Item = { ...water, overrides: { h: 2500, n: 2500 } };
+    expect(diffDocs(base, { ...base, items: [written] })).toEqual([
+      { kind: "item_edited", name: "Water", changes: { split: true } },
     ]);
   });
 

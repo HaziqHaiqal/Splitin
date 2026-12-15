@@ -9,6 +9,7 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n";
 import {
   joinItem,
   baseOf,
+  canEditItem,
   sharesIn,
   leaveItem,
   canSetDetails,
@@ -467,7 +468,7 @@ export async function editMemberItem(
         return null;
       }
       const old = current.items.find((i) => i.id === parsed.data.id);
-      if (!old?.addedAt || rights.items?.[old.id] !== browser) return null;
+      if (!old || !canEditItem(current, rights, old, browser)) return null;
       refused = "invalid";
       const doc = withNewPeople(current, added.data, new Date().toISOString());
       if (!doc) {
@@ -485,7 +486,8 @@ export async function editMemberItem(
         overrides,
         ...(charges ? { charges } : {}),
         ...(lines ? { lines } : {}),
-        addedAt: old.addedAt,
+        ...(old.addedAt ? { addedAt: old.addedAt } : {}),
+        editedAt: new Date().toISOString(),
         ...(Object.keys(joins).length > 0 ? { joins } : {}),
       };
       const people = new Set(doc.people.map((p) => p.id));
@@ -704,6 +706,24 @@ export async function setBillLock(id: string, ownerToken: string | null, locked:
         doc: locked ? { ...next, locked: true } : next,
         who: ownerWho(doc),
         events: [{ kind: locked ? "locked" : "unlocked" }],
+      };
+    });
+    if (!saved) return { ok: false, error: "db" };
+    changed(id);
+    return { ok: true, data: null };
+  });
+}
+
+export async function setBillEdits(id: string, ownerToken: string | null, ownEdits: boolean): Promise<Result> {
+  return guard(async () => {
+    if (!(await isOwner(id, ownerToken))) return { ok: false, error: "forbidden" };
+    const saved = await writeBill(id, (doc) => {
+      const next = { ...doc };
+      delete next.ownEdits;
+      return {
+        doc: ownEdits ? { ...next, ownEdits: true } : next,
+        who: ownerWho(doc),
+        events: [{ kind: ownEdits ? "own_edits" : "open_edits" }],
       };
     });
     if (!saved) return { ok: false, error: "db" };

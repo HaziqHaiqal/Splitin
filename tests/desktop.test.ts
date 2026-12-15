@@ -40,6 +40,19 @@ test("the question on opening greets you, then your payment can be marked", asyn
   await expect(button(page, /NAJMI PAYS HAZIQ/)).toBeVisible();
 });
 
+test("Calculation opens in the side and walks to the payments", async ({ page }) => {
+  await openAs(page, "Najmi");
+  await page.getByRole("button", { name: "Calculation", exact: true }).click();
+  await expect(page.getByText("How it's worked out")).toBeVisible();
+  await expect(page.getByText("Haziq paid Hotel · RM 300.00")).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByText("Add up each person")).toBeVisible();
+  await button(page, /^Skip to result/).click();
+  await expect(page.getByText("2 payments in total.")).toBeVisible();
+  await button(page, "Done").click();
+  await expect(button(page, "Hi Najmi")).toBeVisible();
+});
+
 test("the cursor starts in the bill name, and the code replaces the form", async ({ page }) => {
   await seedWithCode();
   await page.goto("/");

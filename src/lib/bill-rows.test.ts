@@ -36,6 +36,7 @@ function rowOf(source: BillDoc): BillRow {
     owner_token_hash: "o-hash",
     browser_hash: null,
     locked: p_bill.locked,
+    own_edits: p_bill.own_edits,
     version: 1,
     started_at: source.createdAt.replace("Z", "+00:00"),
     created_at: source.createdAt,
@@ -53,6 +54,14 @@ function rowOf(source: BillDoc): BillRow {
 describe("bill rows", () => {
   it("gives the same bill back", () => {
     expect(docFromRow(rowOf(doc))).toEqual({ ...doc, locked: undefined });
+  });
+
+  it("gives back who can change bills and when a bill was last changed", () => {
+    const edited = { ...doc, ownEdits: true, items: [{ ...doc.items[0], editedAt: "2026-10-31T04:00:00.000Z" }] };
+    const back = docFromRow(rowOf(edited));
+    expect(back.ownEdits).toBe(true);
+    expect(back.items[0].editedAt).toBe("2026-10-31T04:00:00.000Z");
+    expect(docFromRow(rowOf(doc)).ownEdits).toBeUndefined();
   });
 
   it("gives back the price before charges and the rates", () => {
