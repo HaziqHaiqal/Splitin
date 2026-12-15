@@ -760,7 +760,6 @@ test.describe("adding a bill", () => {
     await form.getByLabel("Amount Najmi paid").pressSequentially("10000");
     await form.getByLabel("Amount Afiq paid").pressSequentially("1800");
     await expect(amount).toHaveValue("118.00");
-    await expect(form.getByText("RM 118.00", { exact: true })).toBeVisible();
     await expect(form.locator("button[type=submit]")).not.toHaveText("Type what each person paid");
 
     await form.getByRole("button", { name: "Afiq", pressed: true }).first().click();

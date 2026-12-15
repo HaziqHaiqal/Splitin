@@ -9,7 +9,7 @@ import { ChoiceChip } from "./person-chips";
 import { autoPoint, type BillFormState } from "./use-bill-form";
 
 export function WhoPaid({ form, onNewName }: { form: BillFormState; onNewName: (text: string) => void }) {
-  const { t, money } = useI18n();
+  const { t } = useI18n();
   const { people, entries, setPayers, draft, flash, setFlash, refs } = form;
   const { payerRef } = refs;
   const nameOf = (id: string) => people.find((p) => p.id === id)?.name ?? "?";
@@ -61,10 +61,6 @@ export function WhoPaid({ form, onNewName }: { form: BillFormState; onNewName: (
               </span>
             </div>
           ))}
-          <div className="flex h-9 items-center justify-between border-t border-line text-[14px] font-bold">
-            <span>{t.bill.total}</span>
-            <span className="tabular">{money(draft.totalMinor)}</span>
-          </div>
         </div>
       ) : null}
     </div>
