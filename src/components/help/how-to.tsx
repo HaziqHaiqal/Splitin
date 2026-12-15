@@ -406,10 +406,6 @@ function PayersDemo() {
                 </span>
               </div>
             ))}
-            <div className="flex items-center justify-between border-t border-line pt-1.5 text-[12px] font-bold">
-              <span>{t.bill.total}</span>
-              <span className="tabular">{money(total)}</span>
-            </div>
           </>
         ) : null}
       </div>

@@ -1451,7 +1451,8 @@ export function BillPage({
             </>
           )
         }
-        follow={previewing && view?.kind !== "edit" ? JSON.stringify(previewing) : undefined}
+        follow={view?.kind === "edit" ? `edit:${view.itemId}` : previewing ? JSON.stringify(previewing) : undefined}
+        focusBill={view?.kind === "edit" ? view.itemId : undefined}
         paper={
           <Receipt
             doc={doc}

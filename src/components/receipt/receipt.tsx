@@ -264,14 +264,19 @@ export const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(function Receipt
       </>
     );
     const shape = cn(
-      "-mx-1.5 block w-[calc(100%+12px)] rounded px-1.5 py-1 text-left font-mono transition-colors",
+      "-mx-1.5 block w-[calc(100%+12px)] scroll-mt-36 rounded px-1.5 py-1 text-left font-mono transition-colors",
       kind === "fresh" && "animate-printed",
       kind === "ghost" && "border-[1.5px] border-dashed opacity-60",
       highlight === item.id && kind === "plain" && "bg-[#ebeae6]",
     );
     if (onItem && kind !== "ghost") {
       return (
-        <button key={item.id} type="button" onClick={() => onItem(item)} className={cn(shape, "hover:bg-[#f3f2ef] active:bg-[#ebeae6]")}>
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => onItem(item)}
+          className={cn(shape, "hover:bg-[#f3f2ef] active:bg-[#ebeae6]")}
+        >
           {body}
         </button>
       );

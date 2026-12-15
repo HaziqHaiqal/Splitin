@@ -80,6 +80,7 @@ export function PrinterPage({
   phoneSide = false,
   phoneCenter = false,
   follow,
+  focusBill,
   header,
 }: {
   side: ReactNode;
@@ -95,6 +96,7 @@ export function PrinterPage({
   fab?: ReactNode;
   phoneSide?: boolean;
   follow?: string;
+  focusBill?: string;
   header?: ReactNode;
 }) {
   const desktop = useIsDesktop();
@@ -166,10 +168,11 @@ export function PrinterPage({
 
   useEffect(() => {
     if (desktop || follow === undefined || typing) return;
-    const total = document.querySelector("main [data-receipt-total]");
-    if (total) total.scrollIntoView({ behavior: "smooth", block: "start" });
+    const line = focusBill ? document.querySelector(`main [data-bill="${CSS.escape(focusBill)}"]`) : null;
+    const target = line ?? document.querySelector("main [data-receipt-total]");
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
     else window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "smooth" });
-  }, [desktop, follow, pinnedHeight, typing]);
+  }, [desktop, follow, focusBill, pinnedHeight, typing]);
 
   if (desktop) {
     return (

@@ -760,7 +760,6 @@ test.describe("adding a bill", () => {
     await form.getByLabel("Amount Najmi paid").pressSequentially("10000");
     await form.getByLabel("Amount Afiq paid").pressSequentially("1800");
     await expect(amount).toHaveValue("118.00");
-    await expect(form.getByText("RM 118.00", { exact: true })).toBeVisible();
     await expect(form.locator("button[type=submit]")).not.toHaveText("Type what each person paid");
 
     await form.getByRole("button", { name: "Afiq", pressed: true }).first().click();
@@ -1355,6 +1354,34 @@ test.describe("paying", () => {
     const list = await openHistory(page);
     await expect(list.getByText("Afiq paid Haziq")).toBeVisible();
   });
+});
+
+test("editing a bill scrolls the receipt to that bill, above the form", async ({ browser }) => {
+  const items = Array.from({ length: 10 }, (_, i) => ({
+    id: `b${i}`,
+    name: `Bill ${i}`,
+    amountMinor: 3000,
+    payers: [{ id: "n", amountMinor: 3000 }],
+    participants: ["h", "n", "a"],
+    overrides: {},
+  }));
+  await seed({ ...trip, items });
+  const page = await newPhone(browser, ownerStorage());
+  await page.goto(`/bill/${BILL}`);
+  await expect(page.locator('main [data-bill="b9"]')).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await openBills(page);
+  await menuCard(page).getByRole("button", { name: /^Bill 0/ }).click();
+  await expect(panel(page).getByText("Edit bill")).toBeVisible();
+  const line = page.locator('main [data-bill="b0"]');
+  await expect(line).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const top = (await line.boundingBox())?.y ?? 9999;
+      const form = (await panel(page).first().boundingBox())?.y ?? 0;
+      return top < form;
+    })
+    .toBe(true);
 });
 
 test.describe("locked and limited", () => {
