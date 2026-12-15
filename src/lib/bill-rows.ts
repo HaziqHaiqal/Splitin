@@ -2,13 +2,13 @@ import { liveRights, type BillDoc, type BillRights, type ItemLine, type Payment 
 import type { BillEvent, EventBody, Who } from "./history";
 
 const SHARE_COLUMNS = "person_id, position, amount_override, browser_hash, joined_at";
-const ITEM_COLUMNS = `id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, browser_hash, added_at, item_shares(${SHARE_COLUMNS}), item_payers(person_id, position, amount_minor)`;
+const ITEM_COLUMNS = `id, position, name, amount_minor, subtotal_minor, service_bp, tax_bp, lines, browser_hash, added_at, edited_at, item_shares(${SHARE_COLUMNS}), item_payers(person_id, position, amount_minor)`;
 const PERSON_COLUMNS = "id, position, name, color, bank, account_no, pay_qr, browser_hash, added_at, details_at";
 const PAYMENT_COLUMNS =
   "id, from_person, to_person, amount_minor, by_role, browser_hash, created_at, payment_proofs(id, created_at)";
 const EVENT_COLUMNS = "id, kind, by_role, by_person_id, by_name, data, created_at";
 
-export const BILL_COLUMNS = `id, title, currency, owner_person_id, owner_token_hash, browser_hash, locked, version, started_at, created_at, expires_at, bill_people!bill_people_bill_id_fkey(${PERSON_COLUMNS}), bill_items(${ITEM_COLUMNS}), payments(${PAYMENT_COLUMNS})`;
+export const BILL_COLUMNS = `id, title, currency, owner_person_id, owner_token_hash, browser_hash, locked, own_edits, version, started_at, created_at, expires_at, bill_people!bill_people_bill_id_fkey(${PERSON_COLUMNS}), bill_items(${ITEM_COLUMNS}), payments(${PAYMENT_COLUMNS})`;
 export const BILL_COLUMNS_WITH_EVENTS = `${BILL_COLUMNS}, bill_events(${EVENT_COLUMNS})`;
 
 export type ShareRow = {
@@ -30,6 +30,7 @@ export type ItemRow = {
   lines: ItemLine[] | null;
   browser_hash: string | null;
   added_at: string | null;
+  edited_at?: string | null;
   item_shares: ShareRow[];
   item_payers: { person_id: string; position: number; amount_minor: number }[];
 };
@@ -76,6 +77,7 @@ export type BillRow = {
   owner_token_hash: string;
   browser_hash: string | null;
   locked: boolean;
+  own_edits?: boolean;
   version: number;
   started_at: string;
   created_at: string;
@@ -96,6 +98,7 @@ export function docFromRow(row: BillRow): BillDoc {
     createdAt: iso(row.started_at),
     ownerId: row.owner_person_id,
     locked: row.locked ? true : undefined,
+    ownEdits: row.own_edits ? true : undefined,
     people: row.bill_people.map((p) => ({
       id: p.id,
       name: p.name,
@@ -129,6 +132,7 @@ export function docFromRow(row: BillRow): BillDoc {
           i.item_shares.filter((s) => s.amount_override !== null).map((s) => [s.person_id, Number(s.amount_override)]),
         ),
         addedAt: isoOrNone(i.added_at),
+        editedAt: isoOrNone(i.edited_at ?? null),
         joins:
           joined.length > 0
             ? Object.fromEntries(joined.map((s) => [s.person_id, { at: iso(s.joined_at!) }]))
@@ -184,7 +188,7 @@ export const eventsFromRow = (row: BillRow): BillEvent[] =>
 export function saveArgs(doc: BillDoc, rights: BillRights) {
   const live = liveRights(doc, rights);
   return {
-    p_bill: { title: doc.title, owner_person_id: doc.ownerId ?? null, locked: Boolean(doc.locked) },
+    p_bill: { title: doc.title, owner_person_id: doc.ownerId ?? null, locked: Boolean(doc.locked), own_edits: Boolean(doc.ownEdits) },
     p_people: doc.people.map((p, position) => ({
       id: p.id,
       position,
@@ -208,6 +212,7 @@ export function saveArgs(doc: BillDoc, rights: BillRights) {
       lines: i.lines ?? null,
       browser_hash: live.items?.[i.id] ?? null,
       added_at: i.addedAt ?? null,
+      edited_at: i.editedAt ?? null,
     })),
     p_shares: doc.items.flatMap((i) =>
       [...new Set(i.participants)].map((person, position) => ({

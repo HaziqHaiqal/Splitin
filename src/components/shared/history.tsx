@@ -114,6 +114,8 @@ const NOTICES: BillEvent["kind"][] = [
   "person_joined",
   "locked",
   "unlocked",
+  "own_edits",
+  "open_edits",
 ];
 
 const dayOf = (at: string | Date) => new Date(at).toDateString();
@@ -129,6 +131,14 @@ export function HistoryList({ doc, events }: { doc: BillDoc; events: BillEvent[]
     if (changes.amount)
       parts.push(fmt(h.changeAmount, { from: money(changes.amount[0]), to: money(changes.amount[1]) }));
     if (changes.payer) parts.push(fmt(h.changePayer, { from: changes.payer[0], to: changes.payer[1] }));
+    for (const { name, from, to } of changes.shares ?? [])
+      parts.push(
+        from === 0
+          ? fmt(h.shareIn, { name, amount: money(to) })
+          : to === 0
+            ? fmt(h.shareOut, { name, amount: money(from) })
+            : fmt(h.shareMoved, { name, from: money(from), to: money(to) }),
+      );
     if (changes.split) parts.push(h.changeSplit);
     return parts;
   };
@@ -174,6 +184,10 @@ export function HistoryList({ doc, events }: { doc: BillDoc; events: BillEvent[]
         return { text: h.locked };
       case "unlocked":
         return { text: h.unlocked };
+      case "own_edits":
+        return { text: h.ownEdits };
+      case "open_edits":
+        return { text: h.openEdits };
       case "paid":
         return {
           text: fmt(who === e.from ? h.paid : h.paidFor, { from: e.from, to: e.to }),

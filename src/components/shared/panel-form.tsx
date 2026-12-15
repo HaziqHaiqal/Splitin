@@ -23,7 +23,7 @@ export function PanelHead({ title, sub, onClose }: { title: ReactNode; sub?: Rea
       data-grab={desktop ? undefined : true}
       className={
         desktop
-          ? "sticky top-16 z-10 -mt-3 bg-bg pt-3 pb-1"
+          ? "sticky top-16 z-10 -mt-7 bg-bg pt-7 pb-1"
           : "sticky top-0 z-10 -mx-4 -mt-4 box-content touch-none bg-card px-4 pt-3 pb-1"
       }
     >

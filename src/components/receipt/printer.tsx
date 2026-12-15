@@ -180,7 +180,7 @@ export function PrinterPage({
   if (desktop) {
     return (
       <div className="min-h-dvh bg-bg text-ink">
-        <div className="h-16 overflow-hidden bg-bg px-6">{header ?? <Header />}</div>
+        <div className="sticky top-0 z-20 h-16 overflow-hidden bg-bg px-6">{header ?? <Header />}</div>
         <div className="grid grid-cols-[minmax(340px,1fr)_minmax(400px,1fr)]">
           <main className="min-w-0 px-8 pt-7 pb-16">
             <div className="mx-auto flex w-full max-w-[460px] flex-col gap-5">{side}</div>

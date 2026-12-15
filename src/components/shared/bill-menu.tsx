@@ -211,14 +211,27 @@ export function MenuHead({ title, sub, onBack }: { title: string; sub?: string; 
   );
 }
 
-export function MenuItem({ icon, label, onClick }: { icon: ReactNode; label: string; onClick: () => void }) {
+export function MenuItem({
+  icon,
+  label,
+  danger,
+  onClick,
+}: {
+  icon: ReactNode;
+  label: string;
+  danger?: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex min-h-11 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left text-[14px] font-semibold text-ink hover:bg-chip focus-visible:bg-chip"
+      className={cn(
+        "flex min-h-11 w-full items-center gap-2.5 rounded-[11px] px-2.5 text-left text-[14px] font-semibold hover:bg-chip focus-visible:bg-chip",
+        danger ? "text-owe" : "text-ink",
+      )}
     >
-      <span className="shrink-0 text-muted">{icon}</span>
+      <span className={cn("shrink-0", danger ? "text-owe" : "text-muted")}>{icon}</span>
       {label}
     </button>
   );

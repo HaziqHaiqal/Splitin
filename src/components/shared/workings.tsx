@@ -1,7 +1,10 @@
 "use client";
 
-import { useId, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { Avatar } from "@/components/avatar";
+import { ArrowRightIcon, BackIcon } from "@/components/icons";
 import { fmt, intlLocale } from "@/i18n";
+import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { useI18n } from "@/i18n/client";
 import { baseOf, type BillDoc, type Payment } from "@/lib/bill";
 import { avatarColor, cn } from "@/lib/utils";
@@ -214,18 +217,63 @@ export function Workings({
   onDone: () => void;
 }) {
   const { t, locale, money, plain } = useI18n();
+  const desktop = useIsDesktop();
   const h = t.how;
   const w = useMemo(() => workings(doc, payments), [doc, payments]);
   const [at, setAt] = useState(0);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  const total = w.steps.length + (w.paid.length ? 3 : 2);
+  const last = total - 1;
+  const step = Math.min(at, last);
+  const go = (to: number) => setAt(Math.max(0, Math.min(last, to)));
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if ((e.target as HTMLElement | null)?.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "ArrowRight") setAt((s) => Math.min(last, s + 1));
+      else if (e.key === "ArrowLeft") setAt((s) => Math.max(0, Math.min(s, last) - 1));
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [last]);
 
   if (w.steps.length === 0) return <p className="m-0 px-1 text-[14px] text-muted">{h.empty}</p>;
 
-  const total = w.steps.length + (w.paid.length ? 3 : 2);
-  const step = Math.min(at, total - 1);
   const name = (id: string) => doc.people.find((p) => p.id === id)?.name ?? "?";
   const names = (ids: string[]) =>
     new Intl.ListFormat(intlLocale(locale), { type: "conjunction" }).format(ids.map(name));
   const short = (minor: number) => plain(minor).replace(/\.00$/, "");
+  const currency = money(0).replace(/[\d.,\s]/g, "");
+  const amounts = new RegExp(`(${currency}\\s?[\\d,]+(?:\\.\\d+)?)`);
+  const rich = (line: string) =>
+    line.split(amounts).map((part, i) =>
+      i % 2 ? (
+        <b key={i} className="font-extrabold whitespace-nowrap text-ink">
+          {part}
+        </b>
+      ) : (
+        part
+      ),
+    );
+  const say = (notes: string[], outcome: string[] = []) => (
+    <>
+      {notes.map((line) => (
+        <p key={line} className="m-0">
+          {rich(line)}
+        </p>
+      ))}
+      {outcome.length ? (
+        <div className="mt-1 flex flex-col gap-1 rounded-xl bg-chip px-3 py-2.5 text-ink">
+          {outcome.map((line) => (
+            <p key={line} className="m-0">
+              {rich(line)}
+            </p>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
 
   const net = Object.fromEntries(w.tally.map((x) => [x.id, x.net]));
   const seen = new Set([
@@ -275,12 +323,17 @@ export function Workings({
       ...debtEdges(step > 0 ? w.steps[step - 1].debts : [], "old").filter((e) => !touched.has(`${e.from}>${e.to}`)),
       ...changed,
     ];
-    title = fmt(h.paid, { name: names(s.item.payers.map((p) => p.id)), item: s.item.name, amount: money(s.item.amountMinor) });
+    title = fmt(h.paid, {
+      name: names(s.item.payers.map((p) => p.id)),
+      item: s.item.name,
+      amount: money(s.item.amountMinor),
+    });
 
     const values = Object.values(s.shares);
     const low = Math.min(...values);
     const extra = values.reduce((sum, v) => sum + v, 0) - low * values.length;
     const lines: string[] = [];
+    const outcome: string[] = [];
     const charged = s.item.amountMinor - baseOf(s.item);
     if (charged !== 0) {
       const kinds = [s.item.charges?.serviceBp ? h.service : "", s.item.charges?.taxBp ? h.sst : ""].filter(Boolean);
@@ -308,15 +361,15 @@ export function Workings({
       const same = fresh.filter((c) => `${c.to}>${c.amount}` === group);
       const who = same.map((c) => c.from);
       const { to, amount } = same[0];
-      lines.push(fmt(who.length > 1 ? h.owe : h.owes, { names: names(who), to: name(to), amount: money(amount) }));
+      outcome.push(fmt(who.length > 1 ? h.owe : h.owes, { names: names(who), to: name(to), amount: money(amount) }));
     }
     for (const c of s.changes) {
       if (c.kind === "more")
-        lines.push(
+        outcome.push(
           fmt(h.more, { name: name(c.from), to: name(c.to), before: money(c.before), amount: money(c.amount) }),
         );
       if (c.kind === "cancel")
-        lines.push(
+        outcome.push(
           fmt(c.amount ? h.cancel : h.even, {
             ower: name(c.ower),
             owed: name(c.owed),
@@ -328,11 +381,7 @@ export function Workings({
           }),
         );
     }
-    text = lines.map((line) => (
-      <p key={line} className="m-0">
-        {line}
-      </p>
-    ));
+    text = say(lines, outcome);
   } else if (step === w.steps.length) {
     title = h.addUp;
     edges = debtEdges(w.debts, "faint", false);
@@ -363,7 +412,7 @@ export function Workings({
       <>
         {w.paid.map((p, i) => (
           <p key={i} className="m-0">
-            {fmt(h.paidLine, { from: name(p.from), to: name(p.to), amount: money(p.amount) })}
+            {rich(fmt(h.paidLine, { from: name(p.from), to: name(p.to), amount: money(p.amount) }))}
           </p>
         ))}
         <div className="grid grid-cols-[auto_1fr] gap-x-2.5 gap-y-0.5 pt-1">
@@ -393,62 +442,130 @@ export function Workings({
     edges = w.plan.map((l) => ({ from: l.from, to: l.to, label: short(l.amount), tone: "ink" }));
     badges = w.paid.length ? w.after : net;
     const count = (n: number) => (n === 1 ? h.one : fmt(h.many, { count: n }));
-    const takers = [...new Set(w.plan.map((l) => l.to))];
-    const lines = takers.map((id) => {
-      const from = w.plan.filter((l) => l.to === id);
-      return fmt(h.from, {
-        name: name(id),
-        amount: money(from.reduce((sum, l) => sum + l.amount, 0)),
-        list: from.map((l) => `${name(l.from)} ${plain(l.amount)}`).join(" + "),
-      });
-    });
-    if (w.plan.length === 0) lines.push(h.none);
-    else if (w.paid.length) lines.push(fmt(h.left, { payments: count(w.plan.length) }));
-    else
-      lines.push(
-        w.debts.length > w.plan.length
-          ? fmt(h.fewer, { debts: w.debts.length, payments: count(w.plan.length) })
-          : fmt(h.total, { payments: count(w.plan.length) }),
-      );
-    text = lines.map((line) => (
-      <p key={line} className="m-0">
-        {line}
-      </p>
-    ));
+    const note =
+      w.plan.length === 0
+        ? h.none
+        : w.paid.length
+          ? fmt(h.left, { payments: count(w.plan.length) })
+          : w.debts.length > w.plan.length
+            ? fmt(h.fewer, { debts: w.debts.length, payments: count(w.plan.length) })
+            : fmt(h.total, { payments: count(w.plan.length) });
+    const chip = (id: string) => (
+      <span className="flex min-w-0 items-center gap-1.5">
+        <Avatar name={name(id)} color={doc.people.find((p) => p.id === id)?.color ?? 0} size={24} />
+        <span className="min-w-0 truncate">{name(id)}</span>
+      </span>
+    );
+    text = (
+      <>
+        {w.plan.length ? (
+          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+            {w.plan.map((l) => (
+              <li
+                key={`${l.from}>${l.to}`}
+                className="flex h-12 items-center gap-2 rounded-xl bg-chip px-3 text-[14px] font-bold text-ink"
+              >
+                <span className="sr-only">
+                  {fmt(h.owes, { names: name(l.from), to: name(l.to), amount: money(l.amount) })}
+                </span>
+                <span aria-hidden className="flex min-w-0 flex-1 items-center gap-1.5">
+                  {chip(l.from)}
+                  <ArrowRightIcon size={14} className="shrink-0 text-faint" />
+                  {chip(l.to)}
+                </span>
+                <b aria-hidden className="shrink-0 font-extrabold whitespace-nowrap">
+                  {money(l.amount)}
+                </b>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="m-0 pt-0.5">{note}</p>
+      </>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between px-1 pt-1">
-        <span className="text-[11.5px] font-extrabold tracking-[0.06em] text-faint uppercase">
-          {fmt(h.step, { n: step + 1, total })}
-        </span>
-        <span aria-hidden className="flex gap-1">
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-1 px-1 pt-1">
+        <div className="flex min-h-7 items-center justify-between gap-3">
+          <span className="text-[11.5px] font-extrabold tracking-[0.06em] text-faint uppercase">
+            {fmt(h.step, { n: step + 1, total })}
+          </span>
+          {step < last ? (
+            <button
+              type="button"
+              onClick={() => go(last)}
+              className="-mr-2 h-7 rounded-full px-2 text-[13px] font-bold whitespace-nowrap text-green-ink"
+            >
+              {h.skip} ›
+            </button>
+          ) : null}
+        </div>
+        <div className="-my-1.5 flex gap-1">
           {Array.from({ length: total }, (_, i) => (
-            <i key={i} className={cn("h-1.5 rounded-full", i === step ? "w-[18px] bg-ink" : "w-1.5 bg-border")} />
+            <button
+              key={i}
+              type="button"
+              aria-label={fmt(h.step, { n: i + 1, total })}
+              aria-current={i === step ? "step" : undefined}
+              onClick={() => go(i)}
+              className="flex h-6 min-w-0 flex-1 items-center"
+            >
+              <i
+                className={cn(
+                  "h-1.5 w-full rounded-full transition-colors",
+                  i === step ? "bg-green" : i < step ? "bg-green/40" : "bg-border",
+                )}
+              />
+            </button>
           ))}
-        </span>
+        </div>
       </div>
-      <div key={step} className="flex animate-fade flex-col gap-1.5">
+      <div
+        key={step}
+        className="flex animate-fade touch-pan-y flex-col gap-1.5"
+        onPointerDown={(e) => {
+          swipe.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerCancel={() => {
+          swipe.current = null;
+        }}
+        onPointerUp={(e) => {
+          const from = swipe.current;
+          swipe.current = null;
+          if (!from) return;
+          const dx = e.clientX - from.x;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > 1.5 * Math.abs(e.clientY - from.y)) go(step + (dx < 0 ? 1 : -1));
+        }}
+      >
         <h3 className="m-0 px-1 text-[15.5px] font-extrabold text-ink">{title}</h3>
         <Flow doc={doc} top={top} bottom={bottom} edges={edges} badges={badges} />
-        <div className="flex flex-col gap-1 px-1 text-[13px] leading-[1.55] font-semibold text-muted">{text}</div>
+        <div className="flex flex-col gap-1 px-1 text-[13.5px] leading-[1.55] font-semibold text-muted">{text}</div>
       </div>
-      <div className="flex gap-2 pt-2">
+      <div
+        className={cn(
+          "sticky bottom-0 z-10 mt-1 flex gap-2 border-t border-line pt-3",
+          desktop
+            ? "-mb-16 bg-bg pb-5"
+            : "-mx-4 -mb-[max(16px,env(safe-area-inset-bottom))] bg-card px-4 pb-[max(12px,env(safe-area-inset-bottom))]",
+        )}
+      >
         <button
           type="button"
+          aria-label={t.page.back}
           disabled={step === 0}
-          onClick={() => setAt(step - 1)}
-          className="h-10 rounded-full bg-chip px-4 text-[14px] font-bold text-ink disabled:opacity-40"
+          onClick={() => go(step - 1)}
+          className="grid size-[50px] shrink-0 place-items-center rounded-2xl bg-chip text-ink disabled:opacity-40"
         >
-          ‹ {t.page.back}
+          <BackIcon />
         </button>
         <button
           type="button"
-          onClick={() => (step === total - 1 ? onDone() : setAt(step + 1))}
-          className="h-10 rounded-full bg-green px-5 text-[14px] font-extrabold text-white"
+          onClick={() => (step === last ? onDone() : go(step + 1))}
+          className="h-[50px] min-w-0 flex-1 rounded-2xl bg-green px-5 text-[16px] font-bold text-white"
         >
-          {step === total - 1 ? h.done : `${h.next} ›`}
+          {step === last ? h.done : `${h.next} ›`}
         </button>
       </div>
     </div>

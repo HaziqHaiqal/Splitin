@@ -16,7 +16,7 @@ import { autoPoint, useBillForm, type BillFormProps } from "./use-bill-form";
 import { WhoPaid } from "./who-paid";
 
 export function BillForm(props: BillFormProps) {
-  const { bare = false, autoFocus = false, title, onCancel } = props;
+  const { bare = false, autoFocus = false, title, onCancel, canDelete = true } = props;
   const { t, money, plain } = useI18n();
   const f = useBillForm(props);
   const {
@@ -138,7 +138,7 @@ export function BillForm(props: BillFormProps) {
       >
         {missing ? missingText(missing) : isEdit ? t.common.save : printLabel}
       </button>
-      {isEdit ? (
+      {isEdit && canDelete ? (
         <button type="button" onClick={remove} className="h-10 self-center px-3 text-[13.5px] font-bold text-owe">
           {t.bill.delete}
         </button>

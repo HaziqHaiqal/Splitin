@@ -4,6 +4,7 @@ import {
   withShare,
   joinShareIn,
   baseShares,
+  canEditItem,
   evenShare,
   itemShares,
   joinShare,
@@ -211,6 +212,28 @@ describe("member items", () => {
   it("skips an item for a person the owner removed", () => {
     const local = { ...houseBills, people: people.filter((p) => p.id !== "n"), items: [] };
     expect(ids(mergeMemberChanges(withMember, local, ""))).toEqual([]);
+  });
+
+  it("keeps a member's edit made after the owner last looked", () => {
+    const edited = { ...houseBills.items[0], name: "Electric", editedAt: "2026-10-31T11:00:00.000Z" };
+    const server = { ...houseBills, items: [edited, ...houseBills.items.slice(1)] };
+    expect(mergeMemberChanges(server, houseBills, "2026-10-31T10:00:00.000Z").items[0].name).toBe("Electric");
+    expect(mergeMemberChanges(server, houseBills, edited.editedAt).items[0].name).toBe("Bill api");
+    expect(latestMemberChange(server)).toBe(edited.editedAt);
+  });
+
+  it("keeps the owner's setting for who can change bills", () => {
+    expect(mergeMemberChanges({ ...houseBills, ownEdits: true }, houseBills, "").ownEdits).toBe(true);
+    expect(mergeMemberChanges(houseBills, { ...houseBills, ownEdits: true }, "").ownEdits).toBeUndefined();
+  });
+
+  it("lets anyone change any bill unless the owner limits it", () => {
+    const rights: BillRights = { items: { f: "mine" } };
+    expect(canEditItem(withMember, rights, houseBills.items[0], "other")).toBe(true);
+    const limited = { ...withMember, ownEdits: true };
+    expect(canEditItem(limited, rights, houseBills.items[0], "mine")).toBe(false);
+    expect(canEditItem(limited, rights, memberItem, "other")).toBe(false);
+    expect(canEditItem(limited, rights, memberItem, "mine")).toBe(true);
   });
 
   it("tracks the latest added time", () => {

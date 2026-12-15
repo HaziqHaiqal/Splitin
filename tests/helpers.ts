@@ -245,6 +245,7 @@ export async function notMe(page: Page) {
 }
 
 export const lockSwitch = (page: Page) => sheet(page).getByRole("switch", { name: /^Others can add/ });
+export const editsSwitch = (page: Page) => sheet(page).getByRole("switch", { name: /^Others can change any bill/ });
 
 export async function openPeople(page: Page) {
   await (await openMine(page)).getByRole("button", { name: /^Bill name and people/ }).click();

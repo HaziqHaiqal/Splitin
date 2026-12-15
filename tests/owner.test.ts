@@ -6,6 +6,7 @@ import {
   clearPayments,
   closePhones,
   dinner,
+  editsSwitch,
   eventKinds,
   getDb,
   hotel,
@@ -390,6 +391,25 @@ test.describe("owner screen", () => {
     const owner = await tracking(browser);
     await paidLine(owner, "AFIQ").click();
     await expect(sheet(owner).getByText(/Afiq tapped paid/)).toBeVisible();
+  });
+
+  test("limits changes to whoever added each bill, then opens them again", async ({ browser, page }) => {
+    const owner = await tracking(browser);
+    await openMine(owner);
+    await expect(editsSwitch(owner)).toHaveAttribute("aria-checked", "true");
+    await editsSwitch(owner).click();
+    await expect(text(owner, "Now only whoever added a bill can change it.")).toBeVisible();
+    await expect(editsSwitch(owner)).toHaveAttribute("aria-checked", "false");
+    await settled(async () => (await serverDoc()).ownEdits, true);
+
+    await openAs(page, "Najmi");
+    await openBillDetail(page, "Hotel");
+    await expect(menuCard(page).getByText("Haziq put you in this bill, so only Haziq can take you out.")).toBeVisible();
+    await expect(menuCard(page).getByRole("button", { name: "Edit bill" })).toHaveCount(0);
+
+    await editsSwitch(owner).click();
+    await settled(async () => (await serverDoc()).ownEdits, undefined);
+    expect(await eventKinds()).toEqual(expect.arrayContaining(["own_edits", "open_edits"]));
   });
 
   test("locks and unlocks the bill", async ({ browser, page }) => {

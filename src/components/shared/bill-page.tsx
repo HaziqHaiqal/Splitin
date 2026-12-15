@@ -12,6 +12,7 @@ import {
   renameMe,
   saveMyBills,
   saveOwnerEdit,
+  setBillEdits,
   setBillLock,
   setMyDetails,
   type MyBillChanges,
@@ -443,11 +444,14 @@ export function BillPage({
   const myJoins = new Set(mine.joins.filter((j) => j.personId === me).map((j) => j.itemId));
   const ownJoin = (item: Item) => Boolean(me && item.joins?.[me] && myJoins.has(item.id));
   const ownItem = (item: Item) => Boolean(item.addedAt && mine.items.includes(item.id));
+  const anyEdit = !doc.ownEdits;
   const rules: BillRules = {
-    canPart: (item) => owner || (!locked && (ownJoin(item) || ownItem(item))),
-    canEdit: (item) => owner || (!locked && ownItem(item)),
+    canPart: (item) => owner || (!locked && (anyEdit || ownJoin(item) || ownItem(item))),
+    canEdit: (item) => owner || (!locked && (ownItem(item) || (anyEdit && Boolean(me)))),
     dim: (item) =>
-      !owner && (locked || (Boolean(me && item.participants.includes(me)) && !ownJoin(item) && !ownItem(item))),
+      !owner &&
+      (locked ||
+        (Boolean(me && item.participants.includes(me)) && !anyEdit && !ownJoin(item) && !ownItem(item))),
   };
 
   const toggleBill = (item: Item) => {
@@ -607,6 +611,16 @@ export function BillPage({
       toast({ message: result.ok ? (locked ? t.track.unlockedNote : t.track.lockedNote) : t.common.generic });
     });
 
+  const ownEdits = Boolean(doc.ownEdits);
+  const toggleEdits = () =>
+    start(async () => {
+      setShown({ ...bill.doc, ownEdits: !ownEdits });
+      const result = await setBillEdits(bill.id, ownerToken, !ownEdits);
+      toast({
+        message: result.ok ? (ownEdits ? t.track.openEditsNote : t.track.ownEditsNote) : t.common.generic,
+      });
+    });
+
   const ownerLink = (token: string) => `${window.location.origin}/bill/${bill.id}#owner=${token}`;
 
   const makeOwnerLink = () =>
@@ -681,7 +695,7 @@ export function BillPage({
       },
     },
   ];
-  if (doc.items.length && !desktop)
+  if (doc.items.length)
     tiles.push({ key: "how", icon: <CalculatorIcon />, label: t.how.tile, onClick: () => showCalc("root") });
 
   const detailsLine = (p: Person) =>
@@ -727,6 +741,13 @@ export function BillPage({
       label: t.page.openToAll,
       checked: !locked,
       onClick: toggleLock,
+    },
+    {
+      key: "edits",
+      icon: <PeopleIcon />,
+      label: t.page.othersEdit,
+      checked: !ownEdits,
+      onClick: toggleEdits,
     },
   ];
   if (ownerToken)
@@ -805,6 +826,7 @@ export function BillPage({
             autoFocus={desktop}
             onAdd={(next, people) => saveItem(item, next, people)}
             onDelete={deleteItem}
+            canDelete={owner || ownItem(item)}
             onPrinted={close}
             onCancel={close}
             onPreview={setPreview}
@@ -1285,7 +1307,8 @@ export function BillPage({
   };
 
   const tapItem = (item: Item, fromList = false) => {
-    if (rules.canEdit(item)) return openView({ kind: "edit", itemId: item.id }, fromList ? "bills" : undefined);
+    if (owner || (!locked && ownItem(item)))
+      return openView({ kind: "edit", itemId: item.id }, fromList ? "bills" : undefined);
     withMe(() => {
       setAsking(false);
       setBillBack(fromList && !desktop);

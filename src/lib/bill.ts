@@ -29,6 +29,7 @@ export type Item = {
   charges?: Charges;
   lines?: ItemLine[];
   addedAt?: string;
+  editedAt?: string;
   joins?: Record<string, Join>;
 };
 
@@ -46,6 +47,7 @@ export type BillDoc = {
   items: Item[];
   ownerId?: string | null;
   locked?: boolean;
+  ownEdits?: boolean;
 };
 
 export type Payment = {
@@ -186,7 +188,7 @@ export function activePeople(doc: BillDoc): Person[] {
 export function latestMemberChange(doc: BillDoc, after = ""): string {
   const times = [
     ...doc.people.flatMap((p) => [p.addedAt, p.detailsAt]),
-    ...doc.items.flatMap((i) => [i.addedAt, ...Object.values(i.joins ?? {}).map((j) => j.at)]),
+    ...doc.items.flatMap((i) => [i.addedAt, i.editedAt, ...Object.values(i.joins ?? {}).map((j) => j.at)]),
   ];
   return times.reduce<string>((latest, at) => (at && at > latest ? at : latest), after);
 }
@@ -254,7 +256,10 @@ export function mergeMemberChanges(server: BillDoc, local: BillDoc, seenAt: stri
   const localItems = new Set(local.items.map((i) => i.id));
   const kept = local.items
     .filter((i) => !i.addedAt || serverItems.has(i.id))
-    .map((i) => mergeJoins(serverItems.get(i.id), i, seenAt, known));
+    .map((i) => {
+      const current = serverItems.get(i.id);
+      return current?.editedAt && current.editedAt > seenAt ? current : mergeJoins(current, i, seenAt, known);
+    });
   const fresh = server.items.filter(
     (i) =>
       i.addedAt &&
@@ -266,7 +271,8 @@ export function mergeMemberChanges(server: BillDoc, local: BillDoc, seenAt: stri
 
   const merged: BillDoc = { ...local, people, items: [...kept, ...fresh] };
   delete merged.locked;
-  return server.locked ? { ...merged, locked: true } : merged;
+  delete merged.ownEdits;
+  return { ...merged, ...(server.locked ? { locked: true } : {}), ...(server.ownEdits ? { ownEdits: true } : {}) };
 }
 
 export function withNewPeople(
@@ -375,6 +381,9 @@ export const previewPayment = (payment: Pick<Payment, "from" | "to" | "amountMin
   byRole: "member",
   createdAt: "",
 });
+
+export const canEditItem = (doc: BillDoc, rights: BillRights, item: Item, browser: string) =>
+  !doc.ownEdits || Boolean(item.addedAt && rights.items?.[item.id] === browser);
 
 export function withoutOwnItem(doc: BillDoc, rights: BillRights, itemId: string, browser: string): BillDoc | null {
   const hash = rights.items?.[itemId];

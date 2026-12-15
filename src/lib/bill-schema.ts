@@ -31,6 +31,7 @@ export const itemSchema = z
   charges: chargesSchema.optional(),
   lines: z.array(lineSchema).min(1).max(60).optional(),
   addedAt: when.optional(),
+  editedAt: when.optional(),
   joins: z.record(id, z.object({ at: when })).optional(),
 })
   .refine(
@@ -74,6 +75,7 @@ export const billDocSchema = z
     items: z.array(itemSchema).max(MAX_ITEMS),
     ownerId: id.nullable().optional(),
     locked: z.boolean().optional(),
+    ownEdits: z.boolean().optional(),
   })
   .refine(
     (doc) => {
