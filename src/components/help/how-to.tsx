@@ -396,19 +396,20 @@ function PayersDemo() {
         {both ? (
           <>
             {[
-              ["Najmi", total - afiq, "text-ink"],
-              ["Afiq", afiq, "text-faint"],
-            ].map(([name, amount, tone]) => (
+              ["Najmi", total - afiq],
+              ["Afiq", afiq],
+            ].map(([name, amount]) => (
               <div key={name} className="flex items-center justify-between text-[12px] font-bold">
                 <span>{name}</span>
-                <span className={cn("rounded-md border border-border bg-card px-2 py-0.5 tabular", tone)}>
+                <span className="rounded-md border border-border bg-card px-2 py-0.5 tabular">
                   {money(Number(amount))}
                 </span>
               </div>
             ))}
-            <span className="text-[11.5px] font-semibold text-green-ink">
-              {fmt(t.bill.payAddsUp, { total: money(total) })} ✓
-            </span>
+            <div className="flex items-center justify-between border-t border-line pt-1.5 text-[12px] font-bold">
+              <span>{t.bill.total}</span>
+              <span className="tabular">{money(total)}</span>
+            </div>
           </>
         ) : null}
       </div>

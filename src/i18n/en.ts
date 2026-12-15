@@ -90,6 +90,7 @@ export const en = {
     needName: "Add what it's for",
     needAmount: "Add the amount",
     needPayer: "Pick who paid",
+    needPaid: "Type what each person paid",
     needWho: "Pick who had {count} more",
     notPicked: "Not picked yet",
     chargesSplit: "Split by what each person had",
@@ -154,10 +155,6 @@ export const en = {
     scannedOne: "Scanned · 1 item",
     paidBy: "{name} paid",
     tickPayers: "tick everyone who paid",
-    payAddsUp: "Adds up to {total}",
-    payLeft: "{amount} left of {total}",
-    payOver: "{amount} too much",
-    payNone: "Untick anyone who paid nothing.",
     paidPart: "Amount {name} paid",
     totalPaid: "Total paid",
     paidLess: "{amount} off at payment · everyone pays {percent}% less",
@@ -475,7 +472,7 @@ export const en = {
       },
       {
         title: "Step 3: Paid by more than one person?",
-        desc: "Under Who paid?, tick everyone who paid and type what each paid. When one box is left, it fills with the rest; the amounts must add up to the total.",
+        desc: "Under Who paid?, tick everyone who paid and type what each paid. The total adds itself up from their amounts.",
         hint: "Try it: tick Afiq and watch the amounts.",
       },
       {

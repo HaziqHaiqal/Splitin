@@ -91,6 +91,7 @@ export const zh: Dictionary = {
     needName: "填写用途",
     needAmount: "填写金额",
     needPayer: "选择谁付的钱",
+    needPaid: "输入每人付的金额",
     needWho: "还有 {count} 项要选谁",
     notPicked: "还没选",
     chargesSplit: "按每人所点的比例分摊",
@@ -155,10 +156,6 @@ export const zh: Dictionary = {
     scannedOne: "已扫描 · 1 项",
     paidBy: "{name} 付款",
     tickPayers: "勾选所有付款的人",
-    payAddsUp: "合计 {total}",
-    payLeft: "还差 {amount}（共 {total}）",
-    payOver: "多了 {amount}",
-    payNone: "没付钱的人请取消勾选。",
     paidPart: "{name} 付的金额",
     totalPaid: "实付总额",
     paidLess: "付款时少了 {amount} · 每人少付 {percent}%",
@@ -473,7 +470,7 @@ export const zh: Dictionary = {
       },
       {
         title: "第 3 步：不止一个人付款？",
-        desc: "在「谁付的？」下勾选每个付了钱的人，并输入各自付的金额。只剩一个空格时，会自动填上余额；金额加起来必须等于总额。",
+        desc: "在「谁付的？」下勾选每个付了钱的人，并输入各自付的金额。总额会按他们的金额自动加起来。",
         hint: "试试看：勾选 Afiq，看看金额。",
       },
       {

@@ -92,6 +92,7 @@ export const ms: Dictionary = {
     needName: "Tambah untuk apa",
     needAmount: "Tambah jumlah",
     needPayer: "Pilih siapa yang bayar",
+    needPaid: "Taip jumlah yang setiap orang bayar",
     needWho: "Pilih siapa ambil {count} lagi",
     notPicked: "Belum dipilih",
     chargesSplit: "Dibahagi ikut apa yang setiap orang ambil",
@@ -156,10 +157,6 @@ export const ms: Dictionary = {
     scannedOne: "Diimbas · 1 item",
     paidBy: "{name} bayar",
     tickPayers: "tanda semua yang bayar",
-    payAddsUp: "Cukup {total}",
-    payLeft: "Baki {amount} daripada {total}",
-    payOver: "Terlebih {amount}",
-    payNone: "Buang tanda pada sesiapa yang tak bayar.",
     paidPart: "Jumlah dibayar {name}",
     totalPaid: "Jumlah dibayar",
     paidLess: "{amount} ditolak semasa bayar · semua bayar {percent}% kurang",
@@ -477,7 +474,7 @@ export const ms: Dictionary = {
       },
       {
         title: "Langkah 3: Dibayar lebih dari seorang?",
-        desc: "Di bawah Siapa bayar?, tanda semua yang bayar dan taip jumlah setiap orang. Bila tinggal satu kotak, ia diisi dengan baki; jumlahnya mesti sama dengan jumlah bil.",
+        desc: "Di bawah Siapa bayar?, tanda semua yang bayar dan taip jumlah setiap orang. Jumlah bil dikira sendiri daripada jumlah mereka.",
         hint: "Cuba: tanda Afiq dan lihat jumlahnya.",
       },
       {
