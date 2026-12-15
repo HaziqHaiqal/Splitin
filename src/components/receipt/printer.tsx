@@ -249,7 +249,7 @@ export function PrinterPage({
               <i className="h-[5px] w-10 rounded-[3px] bg-handle" />
             </div>
           ) : null}
-          <div ref={setHeadSlot} data-grab className="shrink-0 touch-none px-4 pt-3 empty:hidden" />
+          <div ref={setHeadSlot} data-grab className="shrink-0 touch-none px-4 pt-3 pb-2 empty:hidden" />
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
             <PanelHeadSlot.Provider value={headSlot}>
               <div className="px-4 pt-3.5 pb-[max(16px,env(safe-area-inset-bottom))]">{sheet}</div>
