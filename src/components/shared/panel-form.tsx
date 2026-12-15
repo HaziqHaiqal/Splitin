@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, type FormEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { SheetHead } from "@/components/sheet";
 import { useIsDesktop } from "@/hooks/use-is-desktop";
 import { cn } from "@/lib/utils";
@@ -9,20 +10,24 @@ export const fieldClass =
   "h-[44px] w-full min-w-0 rounded-xl border border-border bg-card px-3.5 text-[16px] text-ink outline-none placeholder:font-normal focus:border-[1.5px] focus:border-green focus:shadow-[0_0_0_3px_var(--green-soft)]";
 
 export const PanelBack = createContext<(() => void) | null>(null);
+export const PanelHeadSlot = createContext<HTMLElement | null>(null);
 
 export function PanelHead({ title, sub, onClose }: { title: ReactNode; sub?: ReactNode; onClose?: () => void }) {
   const desktop = useIsDesktop();
   const back = useContext(PanelBack);
+  const slot = useContext(PanelHeadSlot);
+  const head = <SheetHead title={title} sub={sub} onBack={back} onClose={onClose} />;
+  if (!desktop && slot) return createPortal(head, slot);
   return (
     <div
       data-grab={desktop ? undefined : true}
       className={
         desktop
           ? "sticky top-16 z-10 -mt-3 bg-bg pt-3 pb-1"
-          : "sticky top-0 z-10 -mx-4 -mt-4 box-content touch-none bg-card px-4 pt-3 pb-1 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-12 before:bg-card"
+          : "sticky top-0 z-10 -mx-4 -mt-4 box-content touch-none bg-card px-4 pt-3 pb-1"
       }
     >
-      <SheetHead title={title} sub={sub} onBack={back} onClose={onClose} />
+      {head}
     </div>
   );
 }
