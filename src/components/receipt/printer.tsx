@@ -109,6 +109,7 @@ export function PrinterPage({
   const [pull, setPull] = useState(0);
   const [dragging, setDragging] = useState(false);
   const [headSlot, setHeadSlot] = useState<HTMLDivElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const drag = useRef<{ y: number; at: number; dy: number } | null>(null);
   if (panel && held !== panel) setHeld(panel);
   const leaving = !panel && held !== null;
@@ -249,8 +250,21 @@ export function PrinterPage({
               <i className="h-[5px] w-10 rounded-[3px] bg-handle" />
             </div>
           ) : null}
-          <div ref={setHeadSlot} data-grab className="shrink-0 touch-none px-4 pt-3 pb-2 empty:hidden" />
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <div
+            ref={setHeadSlot}
+            data-grab
+            className={cn(
+              "shrink-0 touch-none border-b px-4 pt-3 pb-2 transition-colors empty:hidden",
+              scrolled ? "border-line" : "border-transparent",
+            )}
+          />
+          <div
+            onScroll={(e) => setScrolled(e.currentTarget.scrollTop > 0)}
+            className={cn(
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain",
+              scrolled && "[mask-image:linear-gradient(to_bottom,transparent,black_12px)]",
+            )}
+          >
             <PanelHeadSlot.Provider value={headSlot}>
               <div className="px-4 pt-3.5 pb-[max(16px,env(safe-area-inset-bottom))]">{sheet}</div>
             </PanelHeadSlot.Provider>
